@@ -5,9 +5,9 @@
 # spatialRes = "s" || 0 || 1 || 2 || 3
 # temporalRes = "all" || "year"
 
-library(dplyr)
+#library(dplyr)
 
-binIncidence <- function(df, config = list()){
+binPresence <- function(df, config = list()){
   ### - Configuration - ###
   
   # Provide your own config in this structure to replace these values.

@@ -1,13 +1,17 @@
 # This script installs all required packages
 
-pkgs <- c("dplyr", "tidyr", "purrr", "sf", "rnaturalearth",
-          "countrycode", "maps", "terra", "geodata", 
-          "ggplot2", "patchwork")
-
-missing_pkgs <- pkgs[!pkgs %in% rownames(installed.packages())]
-
-if (length(missing_pkgs) > 0) {
-  install.packages(missing_pkgs)
+installPackages <- function(){
+  pkgs <<- c("dplyr", "tidyr", "purrr", "sf", "rnaturalearth",
+            "countrycode", "maps", "terra", "geodata", 
+            "ggplot2", "patchwork")
+  
+  missing_pkgs <- pkgs[!pkgs %in% rownames(installed.packages())]
+  
+  if (length(missing_pkgs) > 0) {
+    install.packages(missing_pkgs)
+  }
+  
+  invisible(lapply(pkgs, library, character.only = TRUE))
 }
 
-invisible(lapply(pkgs, library, character.only = TRUE))
+installPackages()

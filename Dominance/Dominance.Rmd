@@ -12,53 +12,29 @@ Before, we were treating rows as if they were "reports" or "events". In actualit
 For our analyses, this means that we cannot assume that any number of 'events' can be in a place in a year, we must accept that the granularity with which data was reported at, spatially, sets the number of observations we get. In theory, if 100 reports reported serotype 1, but they all did it just over "Alberta", we would get 1 row for Alberta (Admin Level 1).
 
 ```{r, include=FALSE}
-# First, run these to load all the functions and methods we need
+### - SETUP - ###
 
-source("../Help/InstallPackages.R")
-source("../Cleaning/RawToPresence.R")
-source("../Cleaning/GlobalPresence.R")
-source("../Cleaning/LoadRegions.R")
-source("../Cleaning/BinPresence.R")
-source("../Dominance/DominanceHeuristics.R")
+# This first line will run everything to install the packages, load the data,
+# and calculate dominance heuristics on it.
+
+# All future steps we do to process and load in more data should be done in
+# a new R script, and then this R script should be ran from Setup.R
+
+source("../Help/Setup.R")
 ```
 
-```{r, include=FALSE}
 
-# include=FALSE, echo=FALSE results='hide', message=FALSE, warning=FALSE
+# Overview
 
-# Now load and process the raw data into presence data
-raw_2026 <- pullNew("../Data/DENV_2026.csv")
-raw_2013 <- pullOld("../Data/DENV_oc_Bhatt.csv")
-raw_df <- bind_rows(raw_2026, raw_2013)
-
-# Calculate presence data from the lit-search results
-presence_df <- globalPresence(raw_df, list(findAdminCodes = FALSE))
-presence_df <- getRegionByISO(presence_df)
-
-### THIS NEEDS TO BE DONE FIRST, ALWAYS ###
+In our dataset, we have >7000 rows of accounts of presence at a given location and year.
+The raw presence data is stored in "Presence_df". You'll notice the Location_key.
+That key repesents the area.
+```{r}
+print(head(tail(c, -20), 10))
 ```
 
-First, we initalize the dataset by Bin Presence data for analysis and calculating Spatial Dominance
-
-```{r, include=FALSE}
-# Bin by Country
-country_config <- list(spaceCol = "country", preserveCols = c("iso", "Region", "SuperRegion"))
-country_binned <- binPresence(presence_df, country_config)
-country_dominance <- calcDominanceHeuristics(country_binned)
-print(country_dominance)
-
-# Bin by Region
-region_config <- list(spaceCol = "Region", preserveCols = c("SuperRegion"))
-region_binned <- binPresence(presence_df, region_config)
-region_dominance <- calcDominanceHeuristics(region_binned)
-print(region_dominance)
-
-# Bin by Super Region
-superRegion_config <- list(spaceCol = "SuperRegion", preserveCols = c())
-superRegion_binned <- binPresence(presence_df, superRegion_config)
-superRegion_dominance <- calcDominanceHeuristics(superRegion_binned)
-print(superRegion_dominance)
-```
+See here the world highlighted with the number of location keys collected in each country.
+That is log scale! many many more locations, points, states collected in Brazil than all of Africa. 
 
 ```{r}
 config <- list(spaceCol = "country", preserveCols = c("iso", "Region", "SuperRegion"), binAllTime = TRUE)
@@ -79,9 +55,14 @@ maps_sf <- Map(function(iso) {
   left_join(df, by = "iso")
 
 p <- ggplot(maps_sf) +
-  geom_sf(aes(fill = SuperRegion), linewidth = 0.2) +
+  geom_sf(aes(fill = areas), linewidth = 0.2) +
+  scale_fill_viridis_c(
+    transform = "log10",
+    labels = scales::label_comma(),
+    name = "Locations"
+  ) +
   theme_minimal() +
-  labs(title = "Countries that we have reports from")
+  labs(title = "Number of Locations that have reported DENV Serotype Presence - 1943-2026")
 
 print(p)
 ```

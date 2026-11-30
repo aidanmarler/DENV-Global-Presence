@@ -2,15 +2,15 @@
 # each given time, space, and attribute will be classified
 # as present or not.
 
-library(dplyr)
-library(tidyr)
-library(purrr)
-library(sf)
-library(rnaturalearth)
-library(countrycode)
-library(maps)
-library(terra)
-library(geodata)
+# library(dplyr)
+# library(tidyr)
+# library(purrr)
+# library(sf)
+# library(rnaturalearth)
+# library(countrycode)
+# library(maps)
+# library(terra)
+# library(geodata)
 
 # => Calculate Presence Data from a dataframe with 
 #     (1) a set of boolean attributes, to be coelesed into "presence"
