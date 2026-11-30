@@ -24,6 +24,7 @@ source("../Help/Setup.R")
 ```
 
 
+
 # Overview
 
 In our dataset, we have >7000 rows of accounts of presence at a given location and year.
@@ -69,33 +70,28 @@ print(p)
 
 
 ```{r}
-df <- country_dominance %>% filter(year >= 1990)
+df <- country_binned %>% filter(year >= 1990)
 
 # most safe
 cat("Ratio: most safe, not especially sensitive to dominance or co-circulation \n")
 table(df$dominant_ratio)
-cat("serotypes", 19+25+15+2, "\n\n")
 
 # not sensitive to dominance, most robust at high frequency
 cat("Inv. Simpson: not sensitive to dominance \n")
 table(df$dominant_invsimpson)
-cat("serotypes", 12+18+7+1, "\n\n")
 
 # sensitive to dominance
 cat("Prevalence: sensitive to dominance \n")
 table(df$dominant_prevalence)
-cat("serotypes", 26+19+19+4, "\n\n")
 
 # sensitive to dominance and varying sensitivity to co-circulation. Currently very high.
 cat("Dropoff: sensitive to dominance, most sensitive to co-circulation \n")
 table(df$dominant_dropoff)
-cat("serotypes", 22+23+21+2, "\n\n")
-
 
 ```
 
 ```{r heuristic-comparison-A}
-df <- country_dominance
+df <- country_binned
 
 # Pivot all 4 heuristics into long form
 dom_long <- df %>%

@@ -2,6 +2,8 @@
 calcDominanceHeuristics <- function(
   df, minAreas = 4, attributes = c("DEN1", "DEN2", "DEN3", "DEN4")){
   
+  formatAttributes <- function(x) sub("^DEN", "", x)
+  
   basicHeuristics <- function(
     df, minAreas = 4, attributes = c("DEN1", "DEN2", "DEN3", "DEN4")){
     
@@ -104,6 +106,7 @@ calcDominanceHeuristics <- function(
     prevalence <- rep(NA, n)
     
     counts <- as.matrix(df[attributes])
+    colnames(counts) <- formatAttributes(colnames(counts))
     
     # which() also skips rows where areas is NA
     for (i in which(df$areas >= minAreas)) {
@@ -158,61 +161,6 @@ calcDominanceHeuristics <- function(
     df
   }
   
-  
-  
-  dominantSimpsons <- function (dps, minEvents){
-    for (a in names(dps)){
-      for (y in names(dps[[a]])){
-        dp <- dps[[a]][[y]]
-        
-        # init variables
-        dp$dominant_invsimpson = NA
-        #dp$dominant_e = NULL
-        
-        # dp$stable_ratio = NULL
-        # dp$stable_dominance = NULL
-        # dp$stable_simpson_e = NULL
-        
-        # store serotype values
-        s_values <- c(
-          "1" = dp$serotype_1,
-          "2" = dp$serotype_2,
-          "3" = dp$serotype_3,
-          "4" = dp$serotype_4
-        )
-        
-        # Sort highest to lowest, preserving names
-        s_sorted <- sort(s_values, decreasing = TRUE)
-        
-        if (!is.null(s_sorted[1])){
-          # Store top serotype
-          if (s_sorted[1] == s_sorted[2]) {
-            dominant_vector <- NA
-          } else {
-            dominant_vector <- names(s_sorted)[1]
-          }
-          
-          robustEnough = ( dp$events >= minEvents && !is.na(dp$invsimpson) )
-          
-          if (robustEnough) {
-            # Inv Simpson
-            if (dp$invsimpson < 2) { 
-              dp$dominant_invsimpson = dominant_vector }
-            if ((dp$invsimpson >=2 && dp$invsimpson < 3 ) || (is.na(dominant_vector))) {
-              dp$dominant_invsimpson = "non-dominant" }
-            if (dp$invsimpson >= 3)   { dp$dominant_invsimpson = "co-circulation" }
-            
-          }
-        }
-        
-        
-        
-        dps[[a]][[y]] <- dp
-      }
-    }
-    return(dps)
-  }
-  
   # Classify each bin by inverse Simpson. Requires calculateSimpsons() to be run first.
   dominantSimpsons <- function(df, minAreas,
                                attributes = c("DEN1", "DEN2", "DEN3", "DEN4")) {
@@ -227,7 +175,7 @@ calcDominanceHeuristics <- function(
       } else if (df$invsimpson[i] >= 2) {
         "non-dominant"
       } else {
-        attributes[which.max(counts[i, ])]
+        formatAttributes(attributes[which.max(counts[i, ])])
       }
     }
     
