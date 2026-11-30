@@ -5,7 +5,7 @@ output: html_document
 
 # Intialize the data
 
-Behind the scenes, we are loading all the functions we need for analysis, along with loading and processing the data. It is converted from raw reports into incidence data, and from incidence is binned into time\|space chunks. These bins can then be subject to out Serotype Dominance heuristics.
+Behind the scenes, we are loading all the functions we need for analysis, along with loading and processing the data. It is converted from raw reports into presence data, and from presence is binned into time\|space chunks. These bins can then be subject to out Serotype Dominance heuristics.
 
 Before, we were treating rows as if they were "reports" or "events". In actuality, they are localities: a set place in a set year where each serotype either was or was not reported.
 
@@ -14,10 +14,11 @@ For our analyses, this means that we cannot assume that any number of 'events' c
 ```{r, include=FALSE}
 # First, run these to load all the functions and methods we need
 
-source("../Cleaning/RawToIncidence.R")
-source("../Cleaning/GlobalIncidence.R")
+source("../Help/InstallPackages.R")
+source("../Cleaning/RawToPresence.R")
+source("../Cleaning/GlobalPresence.R")
 source("../Cleaning/LoadRegions.R")
-source("../Cleaning/BinIncidence.R")
+source("../Cleaning/BinPresence.R")
 source("../Dominance/DominanceHeuristics.R")
 ```
 
@@ -25,46 +26,44 @@ source("../Dominance/DominanceHeuristics.R")
 
 # include=FALSE, echo=FALSE results='hide', message=FALSE, warning=FALSE
 
-# Now load and process the raw data into incidence data
-raw_df <- pullData("../Data/serotypes.csv")
-#raw_df <- pullJMData("../Data/serotypes_jm.csv")
+# Now load and process the raw data into presence data
+raw_2026 <- pullNew("../Data/DENV_2026.csv")
+raw_2013 <- pullOld("../Data/DENV_oc_Bhatt.csv")
+raw_df <- bind_rows(raw_2026, raw_2013)
 
-# Calculate incidence data from the lit-search results
-incidence_df <- globalIncidence(raw_df, list(findAdminCodes = TRUE))
-incidence_df <- getRegionByISO(incidence_df)
+# Calculate presence data from the lit-search results
+presence_df <- globalPresence(raw_df, list(findAdminCodes = FALSE))
+presence_df <- getRegionByISO(presence_df)
 
 ### THIS NEEDS TO BE DONE FIRST, ALWAYS ###
 ```
 
-First, we initalize the dataset by Bin Incidence data for analysis and calculating Spatial Dominance
+First, we initalize the dataset by Bin Presence data for analysis and calculating Spatial Dominance
 
 ```{r, include=FALSE}
 # Bin by Country
 country_config <- list(spaceCol = "country", preserveCols = c("iso", "Region", "SuperRegion"))
-country_binned <- binIncidence(incidence_df, country_config)
+country_binned <- binPresence(presence_df, country_config)
 country_dominance <- calcDominanceHeuristics(country_binned)
 print(country_dominance)
 
 # Bin by Region
 region_config <- list(spaceCol = "Region", preserveCols = c("SuperRegion"))
-region_binned <- binIncidence(incidence_df, region_config)
+region_binned <- binPresence(presence_df, region_config)
 region_dominance <- calcDominanceHeuristics(region_binned)
 print(region_dominance)
 
 # Bin by Super Region
 superRegion_config <- list(spaceCol = "SuperRegion", preserveCols = c())
-superRegion_binned <- binIncidence(incidence_df, superRegion_config)
+superRegion_binned <- binPresence(presence_df, superRegion_config)
 superRegion_dominance <- calcDominanceHeuristics(superRegion_binned)
 print(superRegion_dominance)
 ```
 
 ```{r}
 config <- list(spaceCol = "country", preserveCols = c("iso", "Region", "SuperRegion"), binAllTime = TRUE)
-df <- binIncidence(incidence_df, config)
+df <- binPresence(presence_df, config)
 df <- calcDominanceHeuristics(df)
-
-
-library("ggplot2")
 
 # Load each, tag with ISO, combine
 maps_sf <- Map(function(iso) {
@@ -89,7 +88,7 @@ print(p)
 
 
 ```{r}
-df <- yearlyDF %>% filter(year >= 1990)
+df <- country_dominance %>% filter(year >= 1990)
 
 # most safe
 cat("Ratio: most safe, not especially sensitive to dominance or co-circulation \n")
@@ -115,9 +114,6 @@ cat("serotypes", 22+23+21+2, "\n\n")
 ```
 
 ```{r heuristic-comparison-A}
-library(patchwork)
-library(tidyr)
-
 df <- country_dominance
 
 # Pivot all 4 heuristics into long form

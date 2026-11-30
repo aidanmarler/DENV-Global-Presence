@@ -1,4 +1,4 @@
-# This is a script to generate an incidence dataset where
+# This is a script to generate an presence dataset where
 # each given time, space, and attribute will be classified
 # as present or not.
 
@@ -12,11 +12,11 @@ library(maps)
 library(terra)
 library(geodata)
 
-# => Calculate Incidence Data from a dataframe with 
-#     (1) a set of boolean attributes, to be coelesed into "incidence"
+# => Calculate Presence Data from a dataframe with 
+#     (1) a set of boolean attributes, to be coelesed into "presence"
 #     (2) each row stores the Start_Year and End_Year of data collection
 #     (3) each row stores the Location with a Name, Admin Level, and Coordinates
-globalIncidence <- function(df, config = list()) {
+globalPresence <- function(df, config = list()) {
   
   ### - Initialize Methods - ###
   
@@ -211,7 +211,7 @@ globalIncidence <- function(df, config = list()) {
   }
   
   # + 
-  deDuplicateIncidence <- function(df, attributes) {
+  deDuplicatePresence <- function(df, attributes) {
     # We want to combine all rows based on the columns: location_key and year,
     #   preserving all 'True' values in the selected attributes
     
@@ -237,7 +237,7 @@ globalIncidence <- function(df, config = list()) {
   # Provide your own config in this structure to replace these values.
   defaultConfig <- list(
     gridSize = 5, # . grid-size to align points for de-duplication
-    attributes =  # . list of attributes that will be calculated into incidence
+    attributes =  # . list of attributes that will be calculated into presence
       c("DEN1", "DEN2", "DEN3", "DEN4"),
     findAdminCodes = FALSE # . if we should find and get all the admin codes for each location
   )
@@ -296,34 +296,13 @@ globalIncidence <- function(df, config = list()) {
   
   # . Finally, de-duplicate by spatial key and year, storing which of our 
   #   serotypes were reported as present in a given year and area.
-  df <- deDuplicateIncidence(df, config$attributes)
+  df <- deDuplicatePresence(df, config$attributes)
   
   # remove location_key -- keeping it for binning...
   # df <- df %>% select(-location_key)
   
-  #   This gives us the fabled "Incidence Data"!
+  #   This gives us the fabled "Presence Data"!
   
   return(df)
 }
 
-
-# attributes <- c("DEN1", "DEN2", "DEN3", "DEN4")
-# test_df <- head(incidence_df, 20)
-# deduped_df <- deDuplicateIncidence(test_df, attributes)
-# 
-# ##### Testing #####
-# 
-# 
-# incidence_df <- globalIncidence(raw_df)
-# test_df <- raw_df
-# cleaned_df <- cleanFunnyValues(test_df,  c("DEN1", "DEN2", "DEN3", "DEN4"))
-# test_df <- collectCountryNames(test_df)
-# test_df <- head(test_df, 5)
-# test_df <- calcLocationKeys(test_df, 5)
-# points <- test_df %>%
-#   select(Location..city, Country, Latitude, Longitude, Loc, countryraw, country, iso, snap_km, iso_raw) %>%
-#   distinct(Longitude, Latitude, .keep_all = TRUE)
-# 
-# #point_snap <-
-# points_admin <- getAdminCodes(points)
-# final_df <- applyAdminCodes(df, points_admin)

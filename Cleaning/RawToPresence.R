@@ -16,7 +16,9 @@ pullNew <- function(path) {
     countryraw = as.character(Country),
     Latitude  = as.numeric(Latitude),
     Longitude = as.numeric(Longitude),
-    Admin     = as.numeric(Admin)
+    Admin     = as.numeric(Admin),
+    SourceId = as.character(PMID),
+    Origin = "2026"
   )
   df <- df %>% filter(!is.na(Start_Year), !is.na(End_Year))
   return(df)
@@ -33,14 +35,17 @@ pullOld <- function(path) {
     DEN2 = (DEN2 == 1),
     DEN3 = (DEN3 == 1),
     DEN4 = (DEN4 == 1),
-    Loc = as.character(Location..city),
-    Start_Year = as.integer(Start_Year),
-    End_Year = as.integer(End_Year),
-    countryraw = as.character(Country),
+    Loc = as.character(PLACE),
+    Start_Year = as.integer(Year),
+    End_Year = as.integer(Year),
+    countryraw = as.character(COUNTRY),
     Latitude  = as.numeric(Latitude),
     Longitude = as.numeric(Longitude),
-    Admin     = as.numeric(Admin)
+    Admin     = as.numeric(Admin),
+    SourceId = as.character(FILE_LINK),
+    Origin = "2013"
   )
+  
   df <- df %>% filter(!is.na(Start_Year), !is.na(End_Year))
   return(df)
 }
