@@ -81,3 +81,4 @@ binPresence <- function(df, config = list()){
   
   return(bins)
 }
+    #mairead is adding this line as a small text
