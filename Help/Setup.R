@@ -8,29 +8,62 @@ source("../Cleaning/RawToPresence.R")
 source("../Cleaning/GlobalPresence.R")
 source("../Cleaning/LoadRegions.R")
 source("../Cleaning/BinPresence.R")
-source("../Dominance/DominanceHeuristics.R")
+source("../Dominance/Dominance.R")
+source("../Dominance/colorscale.R")
 
+setup <- function(){
+  # Now load and process the raw data into presence data
+  raw_2026 <- pullNew("../Data/DENV_2026.csv")
+  raw_2013 <- pullOld("../Data/DENV_oc_Bhatt.csv")
+  raw_df <- bind_rows(raw_2026, raw_2013)
+  
+  ### - PRESENCE DATA - ###
+  # Calculate presence data from the lit-search results
+  presence_df <<- globalPresence(raw_df, list(findAdminCodes = FALSE))
+  presence_df <<- getRegionByISO(presence_df)
+  
+  
+  ### - BINNED DATA - ###
+  bins <- list()
+  
+  
+  ## Per Year =>
+  
+  # Bin by Country and Year
+  config <- list(spaceCol = "country", preserveCols = c("iso", "Region", "SuperRegion"))
+  bins[['country_year']] <- calcDominanceHeuristics(binPresence(presence_df, config))
+  # Bin by Region and Year
+  config <- list(spaceCol = "Region", preserveCols = c("SuperRegion"))
+  bins[['region_year']] <- calcDominanceHeuristics(binPresence(presence_df, config))
+  # Bin by Super Region and Year 
+  config <- list(spaceCol = "SuperRegion", preserveCols = c())
+  bins[['superRegion_year']] <- calcDominanceHeuristics(binPresence(presence_df, config))
+  
+  
+  ## All Time =>
+  
+  # Bin by Location and All Time
+  config <- list(
+    spaceCol = "location_key", 
+    preserveCols = c("admin","country","iso", "Region", "SuperRegion"), 
+    binAllTime = TRUE)
+  #bins[['location_allTime']] <- calcDominanceHeuristics(binPresence(presence_df, config))
+  # Bin by Country and All Time
+  config <- list(spaceCol = "country", preserveCols = c("iso", "Region", "SuperRegion"), binAllTime = TRUE)
+  bins[['country_allTime']] <- calcDominanceHeuristics(binPresence(presence_df, config))
+  # Bin by Region and All Time
+  config <- list(spaceCol = "Region", preserveCols = c ("SuperRegion"), binAllTime = TRUE)
+  bins[['region_allTime']] <- calcDominanceHeuristics(binPresence(presence_df, config))
+  # Bin by Super Region and All Time
+  config <- list(spaceCol = "SuperRegion", preserveCols = c(), binAllTime = TRUE)
+  bins[['superRegion_allTime']] <- calcDominanceHeuristics(binPresence(presence_df, config))
+  
+  ## All Space =>
+  # Bin by Country and All Time
+  config <- list(binAllSpace = TRUE)
+  #bins[['allSpace']] <- calcDominanceHeuristics(binPresence(presence_df, config))
+  
+  bins <<- bins
+}
 
-# Now load and process the raw data into presence data
-raw_2026 <- pullNew("../Data/DENV_2026.csv")
-raw_2013 <- pullOld("../Data/DENV_oc_Bhatt.csv")
-raw_df <- bind_rows(raw_2026, raw_2013)
-
-# Calculate presence data from the lit-search results
-presence_df <- globalPresence(raw_df, list(findAdminCodes = FALSE))
-presence_df <- getRegionByISO(presence_df)
-
-# Bin by Country
-country_config <- list(spaceCol = "country", preserveCols = c("iso", "Region", "SuperRegion"))
-country_binned <- binPresence(presence_df, country_config)
-country_binned <- calcDominanceHeuristics(country_binned)
-
-# Bin by Region
-region_config <- list(spaceCol = "Region", preserveCols = c("SuperRegion"))
-region_binned <- binPresence(presence_df, region_config)
-region_binned <- calcDominanceHeuristics(region_binned)
-
-# Bin by Super Region
-superRegion_config <- list(spaceCol = "SuperRegion", preserveCols = c())
-superRegion_binned <- binPresence(presence_df, superRegion_config)
-superRegion_binned <- calcDominanceHeuristics(superRegion_binned)
+setup()

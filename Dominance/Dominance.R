@@ -190,3 +190,105 @@ calcDominanceHeuristics <- function(
   
   return(df)
 }
+
+
+
+dominance <- list() # store my methods here!
+
+
+# Get Simpson's index, dominance, inverse Simpson, and Simpson's evenness
+dominance$simpsonsIndex <- function(df, attributes, minAreas, D, I) {
+  
+  n <- nrow(df)
+  counts <- as.matrix(df[attributes])
+  
+  simpsonVals    <- rep(NA_real_, n)
+  dominanceVals  <- rep(NA_real_, n)
+  invsimpsonVals <- rep(NA_real_, n)
+  evennessVals   <- rep(NA_real_, n)
+  
+  # which() also skips rows where areas is NA
+  for (i in which(df$areas >= minAreas)) {
+    x <- counts[i, ]
+    
+    # The indices are left NA if counts are unknown or nothing was detected
+    if (anyNA(x) || sum(x) == 0) next
+    
+    simpsonVals[i]    <- abdiv::simpson(x)
+    dominanceVals[i]  <- abdiv::dominance(x)
+    invsimpsonVals[i] <- abdiv::invsimpson(x)
+    evennessVals[i]   <- abdiv::simpson_e(x)
+  }
+  
+  #df$simpson    <- simpsonVals
+  #df$dominance  <- dominanceVals
+  df[D] <- dominanceVals
+  df[I] <- invsimpsonVals
+  #df$simpson_e  <- evennessVals
+  
+  df
+}
+
+
+# Adjust I to be more realistic
+  # !! currently just rounds. We could theorhetically do something different though
+dominance$adjustedI <- function(I){
+  return(round(I))
+}
+
+dominance$assignDominance <- function(df, sourceAttributes, targetAttributes, I_adj) {
+  counts <- as.matrix(df[sourceAttributes])
+  Ivals  <- df[[I_adj]]   # [[ ]] gives a vector; df[k_adj] would give a data frame
+  
+  # Rank within each row: 1 = highest count
+  ranks <- t(apply(counts, 1, function(x) rank(-x, ties.method = "first")))
+  
+  # TRUE where rank <= k for that row (and the count is non-zero)
+  dom <- (ranks <= Ivals) & (counts > 0)
+  
+  stopifnot(length(sourceAttributes) == length(targetAttributes))
+  
+  for (i in seq_along(targetAttributes)) {
+    df[[paste0(targetAttributes[i], "_dom")]] <- dom[, i]
+  }
+  
+  return(df)
+}
+
+# Use this function when we have an array of attributes we want to calculate simpson's values for
+#   and then ascribe dominance to those attributes.
+calcSimpsons <- function(
+    df, label, minAreas = 0, attributes = c("DEN1", "DEN2", "DEN3", "DEN4")){
+  # columns
+  # simpson's D == D
+  # simpson's inverse == I
+  D <- paste0(label, "_D")
+  I <- paste0(label, "_I")
+  I_adj <- paste0(label, "_I_adjusted")
+  
+  params = c(df, attributes, minAreas, D, I)
+  # Classify each bin by inverse Simpson. Requires calculateSimpsons() to be run first.
+  df <- dominance$simpsonsIndex(df, attributes, minAreas, D, I)
+  df[I_adj] <- dominance$adjustedI(df[I])
+  df <- dominance$assignDominance(df, attributes, attributes, I_adj)
+  
+  return(df)
+}
+
+# Use this function to get 
+pullDominantFromD <- function(
+    df,
+    label,
+    sourceAttributes, # Where the data comes from
+    targetAttributes  # Where the data should go to
+  ){
+    D <- paste0(label, "_D")
+    I <- paste0(label, "_I")
+    I_adj <- paste0(label, "_I_adjusted")
+    df[I] <- (1/d[D])
+    df[I_adj] <- dominance$adjustedI(df[I])
+    df <- dominance$assignDominance(df, sourceAttributes, targetAttributes, I_adj) #287
+    
+    return(df)
+    
+  }

@@ -21,6 +21,8 @@ For our analyses, this means that we cannot assume that any number of 'events' c
 # a new R script, and then this R script should be ran from Setup.R
 
 source("../Help/Setup.R")
+
+
 ```
 
 
@@ -68,9 +70,21 @@ p <- ggplot(maps_sf) +
 print(p)
 ```
 
+# Description
+
+Personal curiosity here: what does our data look like when we split it into the sites? I think that a run could be made to standardize the names of locations, which would ensure we aren't creating more areas than are actually there.
 
 ```{r}
-df <- country_binned %>% filter(year >= 1990)
+
+locations <- presence_df %>% distinct()
+
+```
+
+
+# Dominance
+
+```{r}
+df <- bins$country_year %>% filter(year >= 1990)
 
 # most safe
 cat("Ratio: most safe, not especially sensitive to dominance or co-circulation \n")
@@ -91,7 +105,7 @@ table(df$dominant_dropoff)
 ```
 
 ```{r heuristic-comparison-A}
-df <- country_binned
+df <- bins$country_year
 
 # Pivot all 4 heuristics into long form
 dom_long <- df %>%

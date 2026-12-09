@@ -1,0 +1,296 @@
+---
+title: "Model Serotyped Case Proportions"
+output: html_document
+---
+
+# Initialize the data
+
+Behind the scenes, we are loading all the functions we need for analysis, along with loading and processing the data. It is converted from raw reports into presence data, and from presence is binned into time\|space chunks. These bins can then be subject to out Serotype Dominance heuristics.
+
+Before, we were treating rows as if they were "reports" or "events". In actuality, they are localities: a set place in a set year where each serotype either was or was not reported.
+
+For our analyses, this means that we cannot assume that any number of 'events' can be in a place in a year, we must accept that the granularity with which data was reported at, spatially, sets the number of observations we get. In theory, if 100 reports reported serotype 1, but they all did it just over "Alberta", we would get 1 row for Alberta (Admin Level 1).
+
+```{r, include=FALSE}
+### - SETUP - ###
+
+# This first line will run everything to install the packages, load the data,
+# and calculate dominance heuristics on it.
+
+# All future steps we do to process and load in more data should be done in
+# a new R script, and then this R script should be ran from Setup.R
+
+source("../Help/Setup.R")
+
+
+```
+
+## Initialize Denominator Data
+
+We are pulling data. Rows with exracted serotyped case counts from arbo-tracker.
+These have not yet been cleaned, so there is every chance for the data to be incorrect and that we are often using data that we should not.
+
+We have enough cleaning to do to have a non-negligable effect, and one we expect to be generally positive.
+
+In denominators.csv, there are ### rows, it is filtered to 230, and then only 224 of those are included in these models. That means that cleaned data would increase this, but also we will likely have to filter out rows that should not be there. Possibly ones where they only test 1, or something else.
+
+**Also, a big thing is I am running whole countries! That needs to be fixed asap!**
+
+Note in the original denominator data we have 6 more bins not used in this model, meaning
+
+```{r include=FALSE}
+# Get denominator data
+bins_df <- pullDenominator("../Data/denominators.csv")
+# Bin data based on denominators 
+binned <- binWithMetadata (presence_df, bins_df)
+```
+
+```{r include=FALSE}
+
+area_cols <- paste0("DEN", 1:4)
+case_cols <- paste0("case_", 1:4)
+DM_cols <- paste0("DM_", 1:4)
+
+binned <- calcSimpsons(binned, "area")
+binned <- calcSimpsons(binned, "case", 0, case_cols)
+
+```
+
+# Calculate Predicted Proportions
+
+## Dirichlet-Multinomial
+
+```{r include=FALSE}
+library(MGLM)
+d<- binned
+
+# 1. Get Proportional Spatial Presence
+d$p1 <- d$DEN1 / d$areas  # count / total areas that could report it as present
+d$p2 <- d$DEN2 / d$areas
+d$p3 <- d$DEN3 / d$areas
+d$p4 <- d$DEN4 / d$areas
+#   ... and log of total number of areas
+d$logN <- log(d$areas)
+
+# 2. Get cases we are regressing against
+train <- d[(d$case_1 + d$case_2 + d$case_3 + d$case_4) > 0, ]
+
+# 3. Construct matrix of serotyped case data
+Y <- as.matrix(train[, case_cols])
+
+# 4. Calculate Dirichlet-Multinomial (DM) Model
+fit <- MGLMreg(Y ~ p1 + p2 + p3 + p4 + logN, data = train, dist = "DM")
+
+# 5. Predict data with DM Model
+X <- model.matrix(~ p1 + p2 + p3 + p4 + logN, data = d)
+alpha <- exp(X %*% coef(fit))
+prop  <- alpha / rowSums(alpha)
+d[rownames(X), DM_cols] <- prop
+
+# 6. Calculate Simpson's Dominant Serotypes from DM modeled data
+d <- calcSimpsons(d, "DM", 0, DM_cols)
+
+
+### --- Print Results --- ###
+
+wald <- data.frame(
+  stat = fit@test[, 1],
+  p    = formatC(fit@test[, 2], format = "e", digits = 2),
+  row.names = rownames(fit@test)
+)
+# Reorder columns to: coef1, SE1, coef2, SE2, ...
+tab <- cbind(fit@coefficients, fit@SE)[, c(rbind(1:4, 5:8))]
+
+tab <- data.frame(
+  Term = c("(Intercept)", "p1", "p2", "p3", "p4", "logN"),
+  tab,
+  row.names = NULL
+)
+```
+
+#### Coeffiecients
+```{r echo=FALSE}
+knitr::kable(
+  tab,
+  digits = 2,
+  col.names = c("Term",
+                paste0(c("Coef. c", "SE c"), rep(1:4, each = 2))),
+  #caption = "Dirichlet-Multinomial Coefficients"
+)
+```
+Every serotype predicts itself within a reasonable standard error. The intercept as well as log(areas) both are reasonable in value and standard error; the areas have an effect but it isn't near as large as the other coefficients, and the standard error is reasonable.
+
+#### Wald Test
+```{r echo=FALSE}
+knitr::kable(
+  wald,
+  digits = 2,
+  col.names = c("Wald value", "Pr(>Wald)"),
+  align = c("r", "r"),
+  #caption = "Dirichlet-Multinomial Wald Test"
+)
+```
+All coefficients are statistically significant and have an effect on the outcome.
+
+
+
+### Summary
+
+Our Dirichlet-Multinomial regression successfully finds strong and statistically significant correlations between each serotype and itself, as well as an intercept and log of areas to be important.
+
+This does not indicate success or accuracy. What determines that is how often it can accurately predict dominant serotypes from Spatial Presence data.
+
+## Fractional Logit
+
+```{r echo=FALSE}
+library(glmmTMB)
+```
+
+## Ordered Beta
+
+```{r echo=FALSE}
+
+```
+
+# Validation
+
+Okay, now that we have the Dirichlet-Multinomial predicted serotype case proportions we need to see how useful this was.
+
+To start lets just see how often it was correct with - % of time serotype correctly typed as "dominant" - average distance between k calculated from areas, cases, and DM
+
+```{r  echo=FALSE}
+#d %>% select(area_k, case_k, DM_k, area_k_adjusted, case_k_adjusted, DM_k_adjusted, areas, DEN1, DEN2, DEN3, DEN4, case_1, case_2, case_3, case_4)
+
+ev <- d[which(rowSums(d[, case_cols]) > 0), ]
+case_prop <- as.matrix(ev[, case_cols]) / rowSums(ev[, case_cols])
+
+
+# Order bins by dominant case serotype, then by how dominant it is
+ev$bin <- seq_len(nrow(ev))
+ord <- order(max.col(case_prop, ties.method = "first"), -apply(case_prop, 1, max))
+ev$bin <- factor(ev$bin, levels = ev$bin[ord])
+
+
+# Long format
+sources <- c(
+  Areas = "DEN%d_dom",
+  DM    = "DM_%d_dom",
+  FL    = "FL_%d_dom",
+  OB    = "OB_%d_dom",
+  Cases = "case_%d_dom"
+)
+labels <- c(
+  Areas = "Spatial Presence",
+  DM    = "Dirichlet Multinomial",
+  FL    = "Fractional Logistic",
+  OB    = "Ordered Beta"
+  # Cases = "Serotyped Cases"
+)
+
+long <- do.call(rbind, lapply(names(sources), function(s) {
+  model_dom <- unlist(ev[sprintf(sources[[s]], 1:4)], use.names = FALSE)
+  case_dom  <- unlist(ev[sprintf("case_%d_dom", 1:4)], use.names = FALSE)
+
+  data.frame(bin      = rep(ev$bin, 4),
+             serotype = rep(1:4, each = nrow(ev)),
+             source   = s,
+             case_dom = as.logical(case_dom),
+             model_dom = as.logical(model_dom),
+             agree    = as.logical(model_dom) == as.logical(case_dom))
+}))
+
+long$source <- factor(long$source, levels = names(sources))
+
+### --- Plot Dominant Serotypes --- ###
+
+ggplot(long, aes(bin, factor(serotype, levels = 4:1),
+                 fill = model_dom, alpha = agree)) +
+  geom_tile() +
+  facet_wrap(~ source, ncol = 1, labeller = as_labeller(labels)) +
+  scale_fill_manual(values = c("TRUE" = "darkblue", "FALSE" = "darkred"),
+                    labels = c("TRUE" = "Dominant",
+                               "FALSE" = "Non-Dominant"),
+                    name = NULL) +
+  scale_alpha_manual(values = c("TRUE" = .15, "FALSE" = 1),
+                     labels = c("TRUE" = "Correct",
+                                "FALSE" = "Incorrect"),
+                     name = NULL) +
+  guides(alpha = guide_legend(override.aes = list(fill = "lightblue"))) +
+  labs(x = "Bin", y = "Serotype") +
+  theme_minimal() +
+  theme(axis.text.x = element_blank(), axis.ticks.x = element_blank(),
+        panel.grid = element_blank())
+
+
+### --- Calculate Prediction Accuracy --- ###
+
+# % dominant correct (ties get partial credit)
+truth <- as.matrix(ev[sprintf(sources[["Cases"]], 1:4)])
+accuracy <- sapply(sources[c("Areas", "DM", "OB", "FL")], function(f) {
+  pred <- as.matrix(ev[sprintf(f, 1:4)])
+  100 * mean(rowSums(pred & truth) / rowSums(pred), na.rm = TRUE)
+})
+
+knitr::kable(
+  data.frame(Source = names(accuracy), Accuracy = sprintf("%.1f%%", accuracy)),
+  caption = "% Accuracy Predicting Dominant Serotype"
+)
+
+
+### --- Compare Simpson's Dominance --- ###
+
+compare <- function(est, obs) {
+  diff <- est - obs
+  ok <- is.finite(diff)
+  c(mean_abs_diff = mean(abs(diff[ok])),
+    bias          = mean(diff[ok]),   # positive = overestimates diversity
+    spearman      = cor(est[ok], obs[ok], method = "spearman"),
+    n             = sum(ok))
+}
+
+compare_D <- rbind(
+  Areas = compare(ev$area_D, ev$case_D),
+  DM = compare(ev$DM_D,   ev$case_D),
+  OB = compare(ev$OB_D,   ev$case_D),
+  FL = compare(ev$FL_D,   ev$case_D)
+  )
+knitr::kable(
+  compare_D,
+  digits = c(3, 3, 3, 0),   # one value per column
+  col.names = c("Mean abs. difference", "Bias", "Spearman ρ", "n"),
+  caption = "Dominance Comparison"
+)
+
+compare_I <- rbind(
+  Areas = compare(ev$area_I, ev$case_I),
+  DM = compare(ev$DM_I,   ev$case_I),
+  OB = compare(ev$OB_I,   ev$case_I),
+  FL = compare(ev$FL_I,   ev$case_I)
+  )
+
+knitr::kable(
+  compare_I,
+  digits = c(3, 3, 3, 0),   # one value per column
+  col.names = c("Mean abs. difference", "Bias", "Spearman ρ", "n"),
+  caption = "1/Dominance Comparison"
+)
+
+### --- Compare Simpson's Dominance --- ###
+
+ev$bin <- seq_len(nrow(ev))
+ev$bin <- factor(ev$bin, levels = ev$bin[order(ev$case_I)])
+
+I_long <- data.frame(
+  case_I = rep(ev$case_I, 4),
+  est_I  = c(ev$area_I, ev$DM_I, ev$OB_I, ev$FL_I),
+  source = rep(c("0 Spatial Presence", "1 Dirichlet Multinomial", "2 Ordered Beta", "3 Fractional Logistic"), each = nrow(ev))
+)
+
+ggplot(I_long, aes(case_I, est_I)) +
+  geom_point(alpha = 0.4) +
+  geom_abline(linetype = "dashed") +
+  facet_wrap(~ source) +
+  coord_equal(xlim = c(1, 4), ylim = c(1, 4)) +
+  labs(x = "1/Dominance from cases", y = "Estimated 1/Dominance") +
+  theme_minimal()
+```

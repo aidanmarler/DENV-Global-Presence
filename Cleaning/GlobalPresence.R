@@ -263,6 +263,10 @@ globalPresence <- function(df, config = list()) {
   # 2. Add location keys for later de-duplication
   df <- calcLocationKeys(df, config$gridSize)
   
+  # 1. Store each unique location
+  locations <<- df %>% 
+    select(location_key, Location..city, Country, Latitude, Longitude, Loc, countryraw, country, iso, snap_km, iso_raw) %>% 
+    distinct(Longitude, Latitude, .keep_all = TRUE)
   
   ## Spatial - Admin Codes ##
     # note: not required, added to clean spatial data for 
@@ -270,17 +274,12 @@ globalPresence <- function(df, config = list()) {
   
   if (config$findAdminCodes) {
     
-    # 1. Store each unique location
-    points <- df %>% 
-      select(Location..city, Country, Latitude, Longitude, Loc, countryraw, country, iso, snap_km, iso_raw) %>% 
-      distinct(Longitude, Latitude, .keep_all = TRUE)
-    
     # 2. Calculate admin codes for each point
-    points <- getAdminCodes(points)
+    locations <<- getAdminCodes(locations)
   
     # 3. Add calculated codes to original data
       # errors: see 'flagged_admin' for rows were calculated codes and required codes mis-align
-    df <- applyAdminCodes(df, points)
+    df <- applyAdminCodes(df, locations)
 
   }
   
