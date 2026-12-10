@@ -17,14 +17,14 @@ Notes from meetings.
 
 ### To Do
 
-Today
+#### Today
 1.  Fix cleaning to properly load bins for sub-national rows.
 2.  T1 - Map world by case reports per country.
 3.  T1 - Plot timeline of case reports.
 4.  T1 - Plot how many cases we have per report (vs how many areal presence instances?)
 
 
-Soon
+#### Soon
 1.  Plot model's distributions.
 2.  Fix the Ordered Beta model, or choose another.
 3.  Elaborate on Fractional Logistic Results.
@@ -33,22 +33,28 @@ Soon
     -   Plot their distributions (hist)
     -   Plot their accuracy (heatmap)
 6. Make accuracy heatmap label with '% accuracy'
-7. T3 - Map Bazil at sub
+7. T3 - Map Brazil at sub
 
 #### Done
 
 -   Fix up heatmap to highlight correct vs incorrect
 -   Write out thought process and map ideas.
+-   Future Proof case data pull
+
+#### Data Cleaning
+-   Clean the janey dataset by going through flagged iso and flagged values. 
+-   Make sure coordinates are placed correctly for location, the year is correct, and that the reported serotype presence is correct (shaila's only).
 
 ### Talk about with Thomas
 
 -   Ask about what he would want to see in this cases dataset. What would make it usable and helpful
 
 
-### Denominator Dataset
-1.  We need a deterministic row for source study. I suggest DOI so long as every source 100% has a DOI.
-2.  We need a different id for presence data row ([DOI]_001?). This id will let us link serotype presence, time, and location, with any other dataset (denominator dataset).
-3.  
+### Required Dataset changes
+1.  **Presence Dataset - study_id -** We need a deterministic row id for source study. I suggest **DOI**, so long as every source 100% has a DOI.
+2.  **Presence Dataset - presence_id -** We need a different id for presence data row (**[DOI]_001?**). This id will let us link serotype presence, time, and location, with any other dataset (denominator dataset). *(we need this need this.  Without it, we cannot really use the denominator data fully)*
+3.  **Denominator Dataset - presence_id -** add "presence_id" (link to presence dataset row)
+4.  **Denominator Dataset - countries + regions -** we want more country and regional level data as it is easier to test our methods. Smaller scale means fewer datapoints fit in it, larger scale means more datapoints.
 
 ***
 
@@ -73,18 +79,7 @@ Before, we were treating rows as if they were "reports" or "events". In actualit
 
 For our analyses, this means that we cannot assume that any number of 'events' can be in a place in a year, we must accept that the granularity with which data was reported at, spatially, sets the number of observations we get. In theory, if 100 reports reported serotype 1, but they all did it just over "Alberta", we would get 1 row for Alberta (Admin Level 1).
 
-```{r, include=FALSE}
-### - SETUP - ###
 
-# This first line will run everything to install the packages, load the data,
-# and calculate dominance heuristics on it.
-
-# All future steps we do to process and load in more data should be done in
-# a new R script, and then this R script should be ran from Setup.R
-
-source("../Help/Setup.R")
-
-```
 
 ### Serotyped Cases / Denominator Dataset
 
@@ -98,25 +93,7 @@ In denominators.csv, there are \### rows, it is filtered to 230, and then only 2
 
 Note in the original denominator data we have 6 more bins not used in this model, meaning
 
-```{r include=FALSE}
-# Get denominator data
-bins_df <- pullDenominator("../Data/denominators.csv")
-bins_df
-# Bin data based on denominators 
-binned <- binWithMetadata (presence_df, bins_df)
-```
-
-```{r include=FALSE}
-
-area_cols <- paste0("DEN", 1:4)
-case_cols <- paste0("case_", 1:4)
-
-binned <- calcSimpsons(binned, "area")
-binned <- calcSimpsons(binned, "case", 0, case_cols)
-
-
-source("../Dominance/Modeling.R")
-```
+***
 
 ## Predicting Dominant Serotypes
 
@@ -148,7 +125,47 @@ Count the most frequent one as dominant. For each subsequent serotype, consider 
 #### Heuristic Heuristic
 Count as dominant if at least 2 of the above heuristics count it as dominant.
 
+***
+
 # Modelling Predicted Proportions
+```{r, include=FALSE}
+### - SETUP - ###
+
+# This first line will run everything to install the packages, load the data,
+# and calculate dominance heuristics on it.
+
+# All future steps we do to process and load in more data should be done in
+# a new R script, and then this R script should be ran from Setup.R
+
+source("../Help/SetupDeno.R")
+
+# get bins of our case data
+binned <- bins$cases
+
+# columns to store SP area counts
+area_cols <- paste0("DEN", 1:4)
+# columns to store SC counts
+case_cols <- paste0("case_", 1:4)
+
+# calc simpsons for area and case data
+binned <- calcSimpsons(binned, "area", area_cols)
+binned <- calcSimpsons(binned, "case", case_cols)
+
+```
+
+```{r include=FALSE}
+#source("../Cleaning/SerotypedCases.R")
+# Get denominator data
+#bins_df <- pullDenominator("../Data/denominators.csv")
+#bins_df
+# Bin data based on denominators 
+#binned <- binWithMetadata (presence_df, bins_df)
+```
+
+```{r include=FALSE}
+source("../Dominance/Modeling.R")
+```
+
 
 ## Dirichlet-Multinomial
 

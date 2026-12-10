@@ -6,6 +6,7 @@ pullDenominator <- function(path){
       Start_Year = as.integer(Sampling_start),
       End_Year = as.integer(Sampling_end),
       Loc = normName(Location_in_your_sheet),
+      countryraw = normName(Country),
       iso = countrycode(
         sourcevar = Country,
         origin = "country.name",
@@ -27,12 +28,13 @@ pullDenominator <- function(path){
   return(df)
 }
 
-
 #test_bins <- head(bins_df, 5)
 # Given a dataframe of years and areas to bin data, create those bins
 #   and apply metadata to track infomation about bins
-binWithMetadata <- function(presence_df, bins_df, config = list()) {
-  metadataCols <- c("case_1", "case_2", "case_3", "case_4", "cases", "Start_Year", "End_Year", "PMID", "Denominator_basis", "Typing_method", "Counts_basis")
+# , config = list()
+binWithMetadata <- function(presence_df, bins_df, adminData) {
+  metadataCols <- c("case_1", "case_2", "case_3", "case_4", "cases", "Admin", "Loc","Start_Year", "End_Year", "PMID")
+  adminCols <- c("AD0, AD1, AD2, AD3, point_lon, point_lat")
   
   # For bin in bins_df, create bin from presence_df
   # - set to correct location, admin level, and year range
@@ -48,6 +50,5 @@ binWithMetadata <- function(presence_df, bins_df, config = list()) {
   
   df <- bind_rows(bins)
   
-  df$cases <- df$case_1 + df$case_2 + df$case_3 + df$case_4
   return(df)
 }

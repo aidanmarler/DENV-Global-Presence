@@ -22,7 +22,7 @@ binPresence <- function(df, config = list()){
     stop("Unknown config option(s): ", paste(unknown, collapse = ", "))
   }
   config <- modifyList(defaultConfig, config)
-  
+
   
   ### - Require Columns - ###
   preserveCols <- setdiff(config$preserveCols, c(config$spaceCol, config$yearCol))
@@ -42,12 +42,11 @@ binPresence <- function(df, config = list()){
   # Name the grouping variables after the input columns
   keys <- setNames(list(space, time), c(config$spaceCol, config$yearCol))
   
-  
-  ### - Count - ###
-  
   # Presence/absence (0/1) per row for each attribute
+  attrs <- df
+  if (inherits(attrs, "sf")) attrs <- sf::st_drop_geometry(attrs)
   presence <- as.data.frame(
-    lapply(df[config$attributes], function(x) as.integer(as.logical(x)))
+    lapply(attrs[config$attributes], function(x) as.integer(as.logical(x)))
   )
   
   values <- data.frame(
@@ -138,31 +137,3 @@ binTargets <- function(presence_df, bins_df, config = list()) {
   rownames(out) <- NULL
   out
 }
-
-
-
-#test_bins <- head(bins_df, 5)
-# Given a dataframe of years and areas to bin data, create those bins
-#   and apply metadata to track infomation about bins
-binWithMetadata <- function(presence_df, bins_df, config = list()) {
-  metadataCols <- c("case_1", "case_2", "case_3", "case_4", "Start_Year", "End_Year", "PMID", "Denominator_basis", "Typing_method", "Counts_basis")
-  
-  # For bin in bins_df, create bin from presence_df
-  # - set to correct location, admin level, and year range
-  bins <- lapply(seq_len(nrow(bins_df)), function(i) {
-    bin_info <- bins_df[i, ]
-    presence_filtered <- presence_df %>% 
-      filter(iso == bin_info$iso, year >= bin_info$Start_Year, year <= bin_info$End_Year)
-    if (nrow(presence_filtered) == 0) return(NULL)
-    bin <- binPresence(presence_filtered, list(binAllTime = TRUE))
-    bin[metadataCols] <- bin_info[metadataCols]
-    bin
-  })
-  
-  df <- bind_rows(bins)
-  
-  df$cases <- df$case_1 + df$case_2 + df$case_3 + df$case_4
-  return(df)
-}
-
-#binned <- binWithMetadata(presence_df, test_bins)

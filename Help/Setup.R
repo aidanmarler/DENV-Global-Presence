@@ -19,7 +19,7 @@ setup <- function(){
   
   ### - PRESENCE DATA - ###
   # Calculate presence data from the lit-search results
-  presence_df <<- globalPresence(raw_df, list(findAdminCodes = FALSE))
+  presence_df <<- globalPresence(raw_df, list(findAdminCodes = FALSE, caseData = TRUE))
   presence_df <<- getRegionByISO(presence_df)
   
   

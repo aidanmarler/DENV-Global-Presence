@@ -258,7 +258,7 @@ dominance$assignDominance <- function(df, sourceAttributes, targetAttributes, I_
 # Use this function when we have an array of attributes we want to calculate simpson's values for
 #   and then ascribe dominance to those attributes.
 calcSimpsons <- function(
-    df, label, minAreas = 0, attributes = c("DEN1", "DEN2", "DEN3", "DEN4")){
+    df, label, attributes = c("DEN1", "DEN2", "DEN3", "DEN4"), minAreas = 0){
   # columns
   # simpson's D == D
   # simpson's inverse == I
