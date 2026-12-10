@@ -160,6 +160,8 @@ binWithMetadata <- function(presence_df, bins_df, config = list()) {
   })
   
   df <- bind_rows(bins)
+  
+  df$cases <- df$case_1 + df$case_2 + df$case_3 + df$case_4
   return(df)
 }
 

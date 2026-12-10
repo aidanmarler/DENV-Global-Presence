@@ -285,7 +285,7 @@ pullDominantFromD <- function(
     D <- paste0(label, "_D")
     I <- paste0(label, "_I")
     I_adj <- paste0(label, "_I_adjusted")
-    df[I] <- (1/d[D])
+    df[I] <- (1/df[D])
     df[I_adj] <- dominance$adjustedI(df[I])
     df <- dominance$assignDominance(df, sourceAttributes, targetAttributes, I_adj) #287
     

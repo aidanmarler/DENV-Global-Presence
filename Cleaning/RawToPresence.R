@@ -55,31 +55,3 @@ pullOld <- function(path) {
   df <- df %>% filter(!is.na(Start_Year), !is.na(End_Year))
   return(df)
 }
-
-
-pullDenominator <- function(path){
-  df <- read.csv(file=path)
-  df <- df %>%
-    mutate(
-      Start_Year = as.integer(Sampling_start),
-      End_Year = as.integer(Sampling_end),
-      Loc = normName(Location_in_your_sheet),
-      iso = countrycode(
-        sourcevar = Country,
-        origin = "country.name",
-        destination = "iso3c"
-      ),
-      country = countrycode(
-        sourcevar = iso,
-        origin = "iso3c",
-        destination = "country.name"
-      ),
-      Admin = as.integer(Admin),
-      case_1 = as.integer(DENV1),
-      case_2 = as.integer(DENV2),
-      case_3 = as.integer(DENV3),
-      case_4 = as.integer(DENV4)
-    ) 
-  df <- df %>% filter(!is.na(Admin))
-  return(df)
-}
