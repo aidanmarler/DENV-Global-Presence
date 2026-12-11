@@ -4,7 +4,7 @@ source("../Cleaning/GlobalPresence.R")
 source("../Cleaning/LoadRegions.R")
 source("../Cleaning/BinPresence.R")
 source("../Cleaning/SerotypedCases.R")
-source("../Dominance/Dominance.R")
+source("../Dominance/Heuristics.R")
 source("../Dominance/colorscale.R")
 
 geodata_path("user_data_dir")

@@ -4,10 +4,17 @@ output: html_document
 ---
 
 # About
+
 Describing our datasets, goals, and methodologies.
 
 ## Notes
+
 Notes from meetings.
+
+### Important
+
+1.  adding the 2013 janey data had a 0.1% impact on anything. -\_-
+2.  
 
 ### Thomas requested
 
@@ -18,59 +25,76 @@ Notes from meetings.
 ### To Do
 
 #### Today
-1.  Fix cleaning to properly load bins for sub-national rows.
-2.  T1 - Map world by case reports per country.
-3.  T1 - Plot timeline of case reports.
-4.  T1 - Plot how many cases we have per report (vs how many areal presence instances?)
 
+2.  T1 - Plot timeline of case reports.
+4.  T2 - Add 3 heuristics to the Analysis section
+    -   Plot their distributions (hist)
+    -   Plot their accuracy (heatmap)
 
 #### Soon
+
 1.  Plot model's distributions.
 2.  Fix the Ordered Beta model, or choose another.
 3.  Elaborate on Fractional Logistic Results.
 4.  Make validation better use names and sources from top, automatically.
-5.  T2 - Add 3 heuristics to the Analysis section
-    -   Plot their distributions (hist)
-    -   Plot their accuracy (heatmap)
-6. Make accuracy heatmap label with '% accuracy'
-7. T3 - Map Brazil at sub
+5.  Make accuracy heatmap label with '% accuracy'
+6.  T3 - Map Brazil at sub
+7.  Test filtering to min-areas of 3
 
 #### Done
 
 -   Fix up heatmap to highlight correct vs incorrect
 -   Write out thought process and map ideas.
 -   Future Proof case data pull
+-   Fix cleaning to properly load bins for sub-national rows.
+-   Cache coordinate check - admin levels and geolocation, or just all locations.
+-   T1 - Map world by case reports per country.
+-   T1 - Plot how many cases we have per report
+
+#### Big picture
+
+1.  Write Monte-Carlo Validation code
+2.  Build Monte-Carlo Comparison to see how accurate each metric and model is really
+3.  Build pipeline to run best model with any bins
+4.  Use new bins to create events dataset
+5.  Plot Brazil Region by AD1 over time and space
+6.  Plot SE Asia Region by AD1 over time and space
+
+-   Update *denominators.csv* with accurate data
 
 #### Data Cleaning
--   Clean the janey dataset by going through flagged iso and flagged values. 
+
+-   Clean the janey dataset by going through flagged iso and flagged values.
 -   Make sure coordinates are placed correctly for location, the year is correct, and that the reported serotype presence is correct (shaila's only).
 
 ### Talk about with Thomas
 
--   Ask about what he would want to see in this cases dataset. What would make it usable and helpful
-
+-   Ask about what he would want to see in this cases dataset. What would make it usable and helpful?
 
 ### Required Dataset changes
+
 1.  **Presence Dataset - study_id -** We need a deterministic row id for source study. I suggest **DOI**, so long as every source 100% has a DOI.
-2.  **Presence Dataset - presence_id -** We need a different id for presence data row (**[DOI]_001?**). This id will let us link serotype presence, time, and location, with any other dataset (denominator dataset). *(we need this need this.  Without it, we cannot really use the denominator data fully)*
+2.  **Presence Dataset - presence_id -** We need a different id for presence data row (\*\*[DOI]\_001?\*\*). This id will let us link serotype presence, time, and location, with any other dataset (denominator dataset). *(we need this need this. Without it, we cannot really use the denominator data fully)*
 3.  **Denominator Dataset - presence_id -** add "presence_id" (link to presence dataset row)
 4.  **Denominator Dataset - countries + regions -** we want more country and regional level data as it is easier to test our methods. Smaller scale means fewer datapoints fit in it, larger scale means more datapoints.
 
-***
+------------------------------------------------------------------------
 
 ## Thought Process
-1. **(SP) Serotype Presence Data:** We have serotype presence data (SP) for where and when each serotype was reported, but no denominator other than number of years and areas.
-2. **(DS) We want dominant serotypes:** We want to the co-dominant serotypes for our areas and years.
-3. **(~#DS) Get Co-Dominant Count:** One can deduce the number of co-dominant serotypes from the relative abundances of each serotype, as taken from sampled data (Kikvidze & Ohsawa, 2002)
-4. **(#DS) one can infer the co-dominant serotypes from the number of co-dominant serotypes** (this is bolded because it is what we need to work on: should we simply round K&0's "A"? We have done that, but it is problematic. It would be great if we find a paper that applies a funny method to adjust it, otherwise we can do that.)
-5. **Comparison Data:** We can get "ground truth-ed" co-dominant serotypes by using serotyped case counts (denominator data: sample to get relative abundances of serotypes)
-6. **Dominance Heuristics:** There are many different methods/heuristics we can use to predict actual co-dominant serotypes from SP data.
-7. **Validation:** We can measure the effectiveness of these heuristics using K-Fold AND/OR Monte-Carlo Cross Validation.
-8. **Periodization:** From the best-performing dominance heuristic, we can identify periods of dominance for all time, and store it as a dataset to infer and understand serotype behavior over space and time. (Thomas's *Events Dataset*)
 
-***
+1.  **(SP) Serotype Presence Data:** We have serotype presence data (SP) for where and when each serotype was reported, but no denominator other than number of years and areas.
+2.  **(DS) We want dominant serotypes:** We want to the co-dominant serotypes for our areas and years.
+3.  **(\~#DS) Get Co-Dominant Count:** One can deduce the number of co-dominant serotypes from the relative abundances of each serotype, as taken from sampled data (Kikvidze & Ohsawa, 2002)
+4.  **(#DS) one can infer the co-dominant serotypes from the number of co-dominant serotypes** (this is bolded because it is what we need to work on: should we simply round K&0's "A"? We have done that, but it is problematic. It would be great if we find a paper that applies a funny method to adjust it, otherwise we can do that.)
+5.  **Comparison Data:** We can get "ground truth-ed" co-dominant serotypes by using serotyped case counts (denominator data: sample to get relative abundances of serotypes)
+6.  **Dominance Heuristics:** There are many different methods/heuristics we can use to predict actual co-dominant serotypes from SP data.
+7.  **Validation:** We can measure the effectiveness of these heuristics using K-Fold AND/OR Monte-Carlo Cross Validation.
+8.  **Periodization:** From the best-performing dominance heuristic, we can identify periods of dominance for all time, and store it as a dataset to infer and understand serotype behavior over space and time. (Thomas's *Events Dataset*)
+
+------------------------------------------------------------------------
 
 ## Datasets Used
+
 ### Spacial Presence Data
 
 Behind the scenes, we are loading all the functions we need for analysis, along with loading and processing the data. It is converted from raw reports into presence data, and from presence is binned into time\|space chunks. These bins can then be subject to out Serotype Dominance heuristics.
@@ -78,8 +102,6 @@ Behind the scenes, we are loading all the functions we need for analysis, along 
 Before, we were treating rows as if they were "reports" or "events". In actuality, they are localities: a set place in a set year where each serotype either was or was not reported.
 
 For our analyses, this means that we cannot assume that any number of 'events' can be in a place in a year, we must accept that the granularity with which data was reported at, spatially, sets the number of observations we get. In theory, if 100 reports reported serotype 1, but they all did it just over "Alberta", we would get 1 row for Alberta (Admin Level 1).
-
-
 
 ### Serotyped Cases / Denominator Dataset
 
@@ -93,7 +115,7 @@ In denominators.csv, there are \### rows, it is filtered to 230, and then only 2
 
 Note in the original denominator data we have 6 more bins not used in this model, meaning
 
-***
+------------------------------------------------------------------------
 
 ## Predicting Dominant Serotypes
 
@@ -108,26 +130,204 @@ Note in the original denominator data we have 6 more bins not used in this model
 We use a series of heuristics to infer **Dominant Serotypes** from **Serotype Presence data**.
 
 #### Rounded Inverse Dominance (RID)
+
 Round 1/D to the nearest integer, and pull that number most-frequent serotypes.
 
 #### Adjusted Inverse Dominance (AID)
+
 Adjust 1/D to the nearest common-sense integer, and pull that number most-frequent serotypes.
 
-#### Ratio 
+#### Ratio
+
 Ratio of Serotypes. Count as dominant if 50% of serotypes reported are that serotype.
 
-#### Prevalence 
+#### Prevalence
+
 Prevalence in Reports. Count as dominant if 50% of 'cells' reported that serotype.
 
 #### Dropoff
+
 Count the most frequent one as dominant. For each subsequent serotype, consider it dominant if it is at least 50% as common as the one before it.
 
 #### Heuristic Heuristic
+
 Count as dominant if at least 2 of the above heuristics count it as dominant.
 
-***
+------------------------------------------------------------------------
+
+# Description of Data
+
+```{r include=FALSE}
+source("../Help/SetupDeno.R")
+source("../Visualization/Mapping.R")
+```
+
+Serotype Presence dataset, combined Janey and Shaila.
+```{r echo=FALSE}
+# map the world, highlight by number of case reports per country
+# Load each, tag with ISO, combine
+
+map_sf <- get_map_sf(bins$country_allTime)
+
+p <- plot_map(map_sf, areas, TRUE) +
+  scale_fill_viridis_c(
+    transform = "log10",
+    labels = scales::label_comma(),
+    name = "Presence Reports"
+  ) +
+  labs(title = "Number of Presence Reports by Country - 1943-2026")
+  
+print(p)
+```
+
+Subset with serotyped case counts
+```{r echo=FALSE}
+# map the world, highlight by number of case reports per country
+# Load each, tag with ISO, combine
+case_report_count <- raw_deno %>%
+  count(iso, name = "count")
+
+map_sf <- get_map_sf(case_report_count)
+
+p <- plot_map(map_sf, count, TRUE) +
+  scale_fill_viridis_c(
+    name = "Case Count Reports"
+  ) +
+  labs(title = "Number of Serotyped Case Reports, per country")
+  
+print(p)
+```
+
+Breakdown of number of reports by area
+```{r echo=FALSE}
+# Super Region
+case_report_count <- raw_deno %>%
+  count(SuperRegion, name = "count") %>%
+  arrange(desc(count))
+
+p <- ggplot(case_report_count, aes(x = count, y = reorder(SuperRegion, count), fill = SuperRegion)) +
+  geom_col() +
+  geom_text(aes(label = count), hjust = -0.2, size = 3) +
+  scale_x_continuous(expand = expansion(mult = c(0, 0.1))) +
+  labs(x = "Count", y = NULL, fill = "Super Region") +
+  theme_minimal() + 
+  theme(panel.grid.major.y = element_blank(), 
+        panel.grid.minor.x = element_blank(), 
+        legend.position = "none")
+
+print(p)
+
+
+# Region
+case_report_count <- raw_deno %>%
+  count(Region, SuperRegion, name = "count") %>%
+  arrange(desc(count))
+
+p <- ggplot(case_report_count, aes(x = count, y = reorder(Region, count), fill = SuperRegion)) +
+  geom_col() +
+  geom_text(aes(label = count), hjust = -0.2, size = 3) +
+  scale_x_continuous(expand = expansion(mult = c(0, 0.1))) +
+  labs(x = "Count", y = NULL, fill = "Super Region") +
+  theme_minimal() + 
+  theme(panel.grid.major.y = element_blank(), 
+        panel.grid.minor.x = element_blank(),
+        legend.position = "none")
+
+print(p)
+
+
+# Country
+case_report_count <- raw_deno %>%
+  count(country, Region, SuperRegion, name = "count") %>%
+  arrange(desc(count))
+
+p <- ggplot(case_report_count, aes(x = count, y = reorder(country, count), fill = SuperRegion)) +
+  geom_col() +
+  geom_text(aes(label = count), hjust = -0.2, size = 3) +
+  scale_x_continuous(expand = expansion(mult = c(0, 0.1))) +
+  labs(x = "Count", y = NULL, fill = "Super Region") +
+  theme_minimal() + 
+  theme(panel.grid.major.y = element_blank(), 
+        panel.grid.minor.x = element_blank(),
+        legend.position = "none")
+
+print(p)
+
+
+
+```
+
+Cases Serotyped, per report
+```{r echo=FALSE}
+
+print(summary(raw_deno$cases))
+
+
+ranked <- raw_deno %>%
+  filter(cases > 0) %>%
+  arrange(cases) %>%
+  mutate(rank = row_number())
+
+p <- ggplot(ranked, aes(x = rank, y = cases, color=cases)) +
+  geom_point() +
+  scale_color_viridis_c(
+    transform = "log10",
+    labels = scales::label_comma(),
+    name = "Cases"
+  ) +
+  labs(x = "Order Reports", y = "Cases", title = "Serotyped Cases by Report") +
+  theme_minimal() +
+  theme(
+    panel.grid.minor = element_blank()
+  )
+
+print(p)
+
+
+
+p <- ggplot(ranked, aes(x = rank, y = cases, color=cases)) +
+  geom_point() +
+  scale_color_viridis_c(
+    transform = "log10",
+    labels = scales::label_comma(),
+    name = "Cases"
+  ) +
+  scale_y_log10(labels = scales::label_comma()) +
+  labs(x = "Order Reports", y = "Cases (log scale)", title = "Serotyped Cases by Report (log)") +
+  theme_minimal() +
+  theme(
+    panel.grid.minor = element_blank()
+  )
+
+print(p)
+
+
+```
+
+Serotype Presences over time
+```{r echo=FALSE}
+# plot case reports on timeline
+count <- bins$country_year %>%
+  count(year, name = "count") %>%
+  arrange(desc(year))
+count
+
+
+
+count <- binned %>%
+  count(year, name = "count") %>%
+  arrange(desc(year))
+count
+```
+
+Serotype Cases over time
+```{r echo=FALSE}
+# plot case reports on timeline
+
+```
 
 # Modelling Predicted Proportions
+
 ```{r, include=FALSE}
 ### - SETUP - ###
 
@@ -163,9 +363,8 @@ binned <- calcSimpsons(binned, "case", case_cols)
 ```
 
 ```{r include=FALSE}
-source("../Dominance/Modeling.R")
+source("../Dominance/Models.R")
 ```
-
 
 ## Dirichlet-Multinomial
 
@@ -238,13 +437,12 @@ summary(FL)  # standard errors and dispersion
 
 ## Description
 
-
 ```{r echo=FALSE}
 library(ggplot2)
 
 titles <- c(
   case_I = "Serotyped Cases",
-  area_I = "Spatial Prevalence",
+  area_I = "Spatial Presence",
   DM_I   = "Dirichlet Multinomial (model)",
   FL_I   = "Fractional Logistic (model)"
 )
@@ -276,7 +474,6 @@ ggplot(long, aes(x = value, fill = measure)) +
   theme(legend.position = "none")
   
 ```
-
 
 ```{r echo=FALSE}
 d <- binned
@@ -325,7 +522,6 @@ ggplot(I_long, aes(case_I, est_I)) +
   labs(x = "1/Dominance from cases", y = "Estimated 1/Dominance") +
   theme_minimal()
 ```
-
 
 ## Validation
 

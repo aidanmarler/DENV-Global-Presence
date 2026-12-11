@@ -27,8 +27,9 @@ dirichletMultinomial <- function(d) {
   prop  <- alpha / rowSums(alpha)
   d[rownames(X), DM_cols] <- prop
   
+  
   # 6. Calculate Simpson's Dominant Serotypes from DM modeled data
-  d <- calcSimpsons(d, "DM", 0, DM_cols)
+  d <- calcSimpsons(d, "DM", DM_cols)
   
   return(d)
 }
@@ -39,7 +40,7 @@ fractionalLogistic <- function(d) {
   FL_cols <<- paste0("FL_", 1:4)
   Y <- (d$case_D - 0.25) / 0.75
   
-  FL <<- glm(Y ~ area_D + log(cases), family = quasibinomial, data = d)
+  FL <<- glm(Y ~ area_D + log(areas), family = quasibinomial, data = d)
   
   d$FL_D <- predict(FL, newdata = d, type = "response")
   

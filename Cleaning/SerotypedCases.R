@@ -40,15 +40,71 @@ binWithMetadata <- function(presence_df, bins_df, adminData) {
   # - set to correct location, admin level, and year range
   bins <- lapply(seq_len(nrow(bins_df)), function(i) {
     bin_info <- bins_df[i, ]
+    # get rows in country and time frame
     presence_filtered <- presence_df %>% 
       filter(iso == bin_info$iso, year >= bin_info$Start_Year, year <= bin_info$End_Year)
+    
+    # if binning subnationally with admin data...
+    if (adminData)
+      presence_filtered <- presence_filtered[checkLocation(bin_info, presence_filtered), ]
+    
     if (nrow(presence_filtered) == 0) return(NULL)
+    
+    # add rows to bin
     bin <- binPresence(presence_filtered, list(binAllTime = TRUE))
-    bin[metadataCols] <- bin_info[metadataCols]
+    # add metadata cols
+    #bin[metadataCols] <- bin_info[metadataCols]
+    bin[metadataCols] <- sf::st_drop_geometry(bin_info)[metadataCols]
     bin
   })
   
   df <- bind_rows(bins)
   
   return(df)
+}
+
+clean_name <- function(x) {
+  x <- tolower(trimws(as.character(x)))
+  x[x %in% ""] <- NA          # "" means GADM found nothing
+  x
+}
+
+checkLocation <- function(bin_info, rows, tol_km = 5) {
+  level <- bin_info$Admin
+  if (level == 0) return(rep(TRUE, nrow(rows)))   # country already matched on iso
+  
+  # -999 (exact point) is the most specific level
+  depth <- function(a) ifelse(a == -999, 4, a)
+  fine_enough <- depth(rows$Admin) >= depth(level)
+  
+  # Same name: only at the same admin level, with no conflicting parent areas
+  parents <- if (level == -999) 1:3 else seq_len(level - 1)
+  parents_ok <- rep(TRUE, nrow(rows))
+  for (col in sprintf("AD%d", parents)) {
+    b <- clean_name(bin_info[[col]])
+    r <- clean_name(rows[[col]])
+    parents_ok <- parents_ok & (is.na(b) | is.na(r) | r == b)
+  }
+  bin_loc <- clean_name(bin_info$Loc)
+  same_name <- rows$Admin == level & !is.na(bin_loc) &
+    clean_name(rows$Loc) %in% bin_loc & parents_ok
+  
+  if (level == -999) {
+    # Same point: great-circle distance in km
+    rad <- pi / 180
+    h <- sin((rows$point_lat - bin_info$point_lat) * rad / 2)^2 +
+      cos(rows$point_lat * rad) * cos(bin_info$point_lat * rad) *
+      sin((rows$point_lon - bin_info$point_lon) * rad / 2)^2
+    area_match <- 2 * 6371 * asin(pmin(1, sqrt(h))) <= tol_km
+  } else {
+    # Same area: every level from AD1 down to the bin's level must agree
+    area_match <- rep(TRUE, nrow(rows))
+    for (col in sprintf("AD%d", seq_len(level))) {
+      area_match <- area_match &
+        (clean_name(rows[[col]]) == clean_name(bin_info[[col]]))
+    }
+  }
+  
+  # NA (missing data) counts as no match
+  fine_enough & (same_name %in% TRUE | area_match %in% TRUE)
 }

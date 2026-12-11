@@ -4,7 +4,7 @@ source("../Cleaning/GlobalPresence.R")
 source("../Cleaning/LoadRegions.R")
 source("../Cleaning/BinPresence.R")
 source("../Cleaning/SerotypedCases.R")
-source("../Dominance/Dominance.R")
+source("../Dominance/Heuristics.R")
 source("../Dominance/colorscale.R")
 
 geodata_path("user_data_dir")
@@ -13,20 +13,24 @@ setup <- function(){
   # Now load and process the raw data into presence data
   raw_2013 <- pullOld("../Data/DENV_oc_Bhatt.csv")
   raw_2026 <- pullNew("../Data/DENV_2026.csv")
-  raw_deno <- pullDenominator("../Data/denominators.csv")
+  raw_deno <<- pullDenominator("../Data/denominators.csv")
+  raw_deno <<- getRegionByISO(raw_deno)
   
-  # join the columns of 2026 and deno where:
-  keys_loc      <- c("PMID", "countryraw", "Admin", "Loc", "Start_Year", "End_Year")
+  # join the columns of the new dataset and the case data
+  #   ! for now, this is on keys_loc, but soon keys_loc can just be presence_id
+  keys_loc  <- c("PMID", "countryraw", "Admin", "Loc", "Start_Year", "End_Year")
   case_cols <- c("cases", "case_1", "case_2", "case_3", "case_4")
   
   raw_joined <- raw_2026 %>%
     left_join(
       raw_deno %>% select(all_of(c(keys_loc, case_cols))),
       by = keys_loc
-    )
+    ) #%>% filter(cases > 0) # ! Note: Remove this! Just for testing
   
-  raw_df <<- raw_joined #bind_rows(raw_joined, raw_2013)
   
+  raw_df <<- bind_rows(raw_joined, raw_2013)
+  #raw_df <<- raw_joined
+  #raw_df <<- head(raw_joined, 50)
   
   ### - PRESENCE DATA - ###
   pullAdminData <- TRUE
@@ -40,26 +44,18 @@ setup <- function(){
   bins <- list()
   
   
-  ## By cases data row =>
-  case_df <<- raw_df %>% filter(cases > 0)
-  # case_df <<- case_df %>% 
-  #   mutate(
-  #     iso = countrycode(
-  #       sourcevar = countryraw,
-  #       origin = "country.name",
-  #       destination = "iso3c"
-  #     ),
-  #     country = countrycode(
-  #       sourcevar = iso,
-  #       origin = "iso3c",
-  #       destination = "country.name"
-  #     )
-  #   ) 
+  ## Bin by row with Case Data
+  # These bins are specifically for building and testing our models
+  #  and dominance heuristics and measures
   
+  # 1.  Get case rows, use GlobalPresence cleaning functions to prepare it
+  #     with full location, loc_key,  and admin codes.
+  case_df <<- raw_df %>% filter(cases > 0)
   case_df <<- gp_clean$collectCountryNames(case_df)
   case_df <<- gp_clean$calcLocationKeys(case_df, 5)
   if (pullAdminData) case_df <<- gp_clean$applyAdminCodes(case_df, locations)
   
+  # 2.  Bin presence_df into case_df
   bins[['cases']] <- binWithMetadata(presence_df, case_df, pullAdminData)
   
   ## Per Year =>

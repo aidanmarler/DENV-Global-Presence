@@ -228,7 +228,7 @@ globalPresence <- function(df, config = list()) {
       group_by(location_key, year) %>%
       summarise(
         across(all_of(attributes), ~ any(.x, na.rm = TRUE)),
-        across(cols, first),
+        across(all_of(cols), first),
         .groups = "drop"
       )
   }
@@ -265,10 +265,14 @@ globalPresence <- function(df, config = list()) {
   # 2. Add location keys for later de-duplication
   df <- gp_clean$calcLocationKeys(df, config$gridSize)
   
-  # 1. Store each unique location
-  locations <<- df %>% 
+  # 3. Using keys, get locations from cache
+  locations_cache <<- readRDS("../Data/locations_cache.rds")
+  
+  # 4. For all other locations, pu
+  new_locations <<- df %>% 
     select(location_key, Location..city, Country, Latitude, Longitude, Loc, countryraw, country, iso, snap_km, iso_raw) %>% 
-    distinct(Longitude, Latitude, .keep_all = TRUE)
+    distinct(Longitude, Latitude, .keep_all = TRUE) %>% 
+    anti_join(sf::st_drop_geometry(locations_cache), by = "location_key")
   
   ## Spatial - Admin Codes ##
     # note: not required, added to clean spatial data for 
@@ -277,7 +281,12 @@ globalPresence <- function(df, config = list()) {
   if (config$findAdminCodes) {
     
     # 2. Calculate admin codes for each point
-    locations <<- gp_clean$getAdminCodes(locations)
+    if(nrow(new_locations) > 0) new_locations <<- gp_clean$getAdminCodes(new_locations)
+    
+    locations <<- bind_rows(locations_cache, new_locations)
+    saveRDS(locations, "../Data/locations_cache.rds")
+    
+    # update locations cache
   
     # 3. Add calculated codes to original data
       # errors: see 'flagged_admin' for rows were calculated codes and required codes mis-align

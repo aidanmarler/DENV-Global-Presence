@@ -8,7 +8,7 @@ source("../Cleaning/RawToPresence.R")
 source("../Cleaning/GlobalPresence.R")
 source("../Cleaning/LoadRegions.R")
 source("../Cleaning/BinPresence.R")
-source("../Dominance/Dominance.R")
+source("../Dominance/Heuristics.R")
 source("../Dominance/colorscale.R")
 
 setup <- function(){
