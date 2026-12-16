@@ -1,4 +1,4 @@
-
+formatAttributes <- function(x) sub("^DEN", "", x)
 calcDominanceHeuristics <- function(
   df, minAreas = 4, attributes = c("DEN1", "DEN2", "DEN3", "DEN4")){
   
@@ -292,3 +292,72 @@ pullDominantFromD <- function(
     return(df)
     
   }
+
+dominance$prevalence <- function(df, cuttoff = 0.5, label = "prevalence", attributes = c("DEN1", "DEN2", "DEN3", "DEN4"), minAreas = 0) {
+  cols <- paste0(label, "_", seq_along(attributes))
+  counts <- as.matrix(df[attributes])
+  dom <- counts >= df$areas * cuttoff # Each row of counts is compared with that row's own threshold
+  valid <- dom & (df$areas > minAreas)
+  for (i in seq_along(cols)) {
+    df[[cols[i]]] <- valid[, i]
+  }
+  return(df)
+}
+
+dominance$comargo <- function(df, cuttoff = 0.25, label = "comargo", attributes = c("DEN1", "DEN2", "DEN3", "DEN4"), minAreas = 0) {
+  cols <- paste0(label, "_", seq_along(attributes))
+  counts <- as.matrix(df[attributes])
+  dom <- counts >= rowSums(counts) * cuttoff # Important column
+  valid <- dom & (df$areas > minAreas)
+  for (i in seq_along(cols)) {
+    df[[cols[i]]] <- valid[, i]
+  }
+  return(df)
+}
+
+dominance$ratio <- function(df, cuttoff = 0.25, label = "ratio", attributes = c("DEN1", "DEN2", "DEN3", "DEN4"), minAreas = 0) {
+  cols <- paste0(label, "_", seq_along(attributes))
+  counts <- as.matrix(df[attributes])
+  dom <- counts >= rowSums(counts) * cuttoff # Important column
+  valid <- dom & (df$areas > minAreas)
+  for (i in seq_along(cols)) {
+    df[[cols[i]]] <- valid[, i]
+  }
+  return(df)
+}
+  
+dominance$dropoff <- function(df, cuttoff = 0.75, label = "dropoff", attributes = c("DEN1", "DEN2", "DEN3", "DEN4"), minAreas = 0) {
+  cols <- paste0(label, "_", seq_along(attributes))
+  counts <- as.matrix(df[attributes])
+  chain <- function(x) {
+    o <- order(x, decreasing = TRUE)   # positions from largest to smallest
+    s <- x[o]
+    previous <- c(s[1], head(s, -1))   # the top one is compared with itself
+    keep <- !is.na(s) & s > 0 & s >= cuttoff * previous
+    dom <- logical(length(x))
+    dom[o] <- cumprod(keep) == 1       # everything after the first failure is FALSE
+    dom
+  }
+  dom <- t(apply(counts, 1, chain))
+  valid <- dom & (df$areas > minAreas)
+  for (i in seq_along(cols)) {
+    df[[cols[i]]] <- valid[, i]
+  }
+  return(df)
+}
+
+dominance$cumulative <- function(df, cuttoff = 0.75, label = "cumulative", attributes = c("DEN1", "DEN2", "DEN3", "DEN4"), minAreas = 0) {
+  cols <- paste0(label, "_", seq_along(attributes))
+  counts <- as.matrix(df[attributes])
+  target <- rowSums(counts) * cuttoff
+  above <- t(apply(counts, 1, function(x) sapply(x, function(v) sum(x[x > v]))))
+  dom <- above < target & counts > 0 & df$areas > minAreas
+  valid <- dom & (df$areas > minAreas)
+  for (i in seq_along(cols)) {
+    df[[cols[i]]] <- valid[, i]
+  }
+  return(df)
+} 
+
+#test <- data.frame(areas = 3, DEN1 = 1, DEN2 = 1, DEN3 = 3, DEN4 = 4)
+#dominance$dropoff(test)

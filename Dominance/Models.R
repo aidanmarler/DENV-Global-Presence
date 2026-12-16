@@ -1,4 +1,8 @@
+### -- Models -- ###
+
 library(MGLM)
+
+# Dirichlet Multinomial
 
 dirichletMultinomial <- function(d) {
   
@@ -34,8 +38,7 @@ dirichletMultinomial <- function(d) {
   return(d)
 }
 
-d<- binned
-
+# Fractional Logistic
 fractionalLogistic <- function(d) {
   FL_cols <<- paste0("FL_", 1:4)
   Y <- (d$case_D - 0.25) / 0.75
@@ -51,6 +54,8 @@ fractionalLogistic <- function(d) {
   return(d)
 }
 
-orderedBeta <- function (d) {
-  
-}
+### -- Validation -- ###
+
+## Monte-Carlo Cross validation
+
+## An

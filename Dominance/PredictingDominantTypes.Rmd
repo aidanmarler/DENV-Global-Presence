@@ -34,7 +34,7 @@ Notes from meetings.
 #### Soon
 
 1.  Plot model's distributions.
-2.  Fix the Ordered Beta model, or choose another.
+2.  Fix the Ordered Beta model, or choose another. - maybe don't?
 3.  Elaborate on Fractional Logistic Results.
 4.  Make validation better use names and sources from top, automatically.
 5.  Make accuracy heatmap label with '% accuracy'
@@ -77,7 +77,7 @@ Notes from meetings.
 2.  **Presence Dataset - presence_id -** We need a different id for presence data row (\*\*[DOI]\_001?\*\*). This id will let us link serotype presence, time, and location, with any other dataset (denominator dataset). *(we need this need this. Without it, we cannot really use the denominator data fully)*
 3.  **Denominator Dataset - presence_id -** add "presence_id" (link to presence dataset row)
 4.  **Denominator Dataset - countries + regions -** we want more country and regional level data as it is easier to test our methods. Smaller scale means fewer datapoints fit in it, larger scale means more datapoints.
-
+5.  **-**  
 ------------------------------------------------------------------------
 
 ## Thought Process
@@ -164,20 +164,34 @@ source("../Visualization/Mapping.R")
 
 Serotype Presence dataset, combined Janey and Shaila.
 ```{r echo=FALSE}
+library(RColorBrewer)
 # map the world, highlight by number of case reports per country
 # Load each, tag with ISO, combine
+
+t <- paste0("Presence Reports by country - ", 
+            min(bins$country_year$year, na.rm = TRUE), 
+            "-", 
+            max(bins$country_year$year, na.rm = TRUE))
+
+cs <- binned_scale(
+    aesthetics = "fill",
+    palette = function(x) RColorBrewer::brewer.pal(length(x) + 1, "YlGnBu")[-1],
+    transform = "log10",
+    labels = scales::label_comma(),
+    name = "Frequency",
+    guide = "coloursteps"
+  )
 
 map_sf <- get_map_sf(bins$country_allTime)
 
 p <- plot_map(map_sf, areas, TRUE) +
-  scale_fill_viridis_c(
-    transform = "log10",
-    labels = scales::label_comma(),
-    name = "Presence Reports"
-  ) +
-  labs(title = "Number of Presence Reports by Country - 1943-2026")
+  cs +
+  labs(title = "Presence Reports by country - 1927-2026")
   
+ggsave("../Visualization/Plots/globalPresenceFrequency.png", width = 12, height = 6, dpi= 200, bg="white", plot=p)
+
 print(p)
+
 ```
 
 Subset with serotyped case counts
@@ -187,14 +201,30 @@ Subset with serotyped case counts
 case_report_count <- raw_deno %>%
   count(iso, name = "count")
 
+cs <- binned_scale(
+    aesthetics = "fill",
+    palette = function(x) RColorBrewer::brewer.pal(length(x) + 1, "YlGnBu")[-1],
+    transform = "log10",
+    labels = scales::label_comma(),
+    name = "Frequency",
+    guide = "coloursteps"
+  )
+
+t <- paste0("Serotyped Case Counts Reports, by country - ", 
+            min(raw_deno$Start_Year, na.rm = TRUE), 
+            "-", 
+            max(raw_deno$End_Year, na.rm = TRUE))
+
 map_sf <- get_map_sf(case_report_count)
 
 p <- plot_map(map_sf, count, TRUE) +
-  scale_fill_viridis_c(
-    name = "Case Count Reports"
-  ) +
-  labs(title = "Number of Serotyped Case Reports, per country")
-  
+  cs +
+  labs(title = t)
+
+
+ggsave("../Visualization/Plots/globalCasesFrequency.png", width = 12, height = 6, dpi= 300, bg="white", plot=p)
+
+
 print(p)
 ```
 
@@ -312,12 +342,7 @@ count <- bins$country_year %>%
   arrange(desc(year))
 count
 
-
-
-count <- binned %>%
-  count(year, name = "count") %>%
-  arrange(desc(year))
-count
+# plot #
 ```
 
 Serotype Cases over time
@@ -514,12 +539,12 @@ I_long <- data.frame(
   source = rep(c("0 Spatial Presence", "1 Dirichlet Multinomial", "2 Fractional Logistic"), each = nrow(ev))
 )
 
-ggplot(I_long, aes(case_I, est_I)) +
+ggplot(I_long, aes(est_I, case_I)) +
   geom_point(alpha = 0.4) +
   geom_abline(linetype = "dashed") +
   facet_wrap(~ source) +
   coord_equal(xlim = c(1, 4), ylim = c(1, 4)) +
-  labs(x = "1/Dominance from cases", y = "Estimated 1/Dominance") +
+  labs(x = "Estimated Dominant Serotypes", y = "'Actual' Dominant Serotypes") +
   theme_minimal()
 ```
 
@@ -528,63 +553,7 @@ ggplot(I_long, aes(case_I, est_I)) +
 Okay, now that we have the Dirichlet-Multinomial predicted serotype case proportions we need to see how useful this was.
 
 To start lets just see how often it was correct with - % of time serotype correctly typed as "dominant" - average distance between k calculated from areas, cases, and DM
-
-```{r  echo=FALSE}
-# Order bins by dominant case serotype, then by how dominant it is
-ev$bin <- seq_len(nrow(ev))
-ord <- order(max.col(case_prop, ties.method = "first"), -apply(case_prop, 1, max))
-ev$bin <- factor(ev$bin, levels = ev$bin[ord])
-
-long <- do.call(rbind, lapply(names(sources), function(s) {
-  model_dom <- unlist(ev[sprintf(sources[[s]], 1:4)], use.names = FALSE)
-  case_dom  <- unlist(ev[sprintf("case_%d_dom", 1:4)], use.names = FALSE)
-
-  data.frame(bin      = rep(ev$bin, 4),
-             serotype = rep(1:4, each = nrow(ev)),
-             source   = s,
-             case_dom = as.logical(case_dom),
-             model_dom = as.logical(model_dom),
-             agree    = as.logical(model_dom) == as.logical(case_dom))
-}))
-
-long$source <- factor(long$source, levels = names(sources))
-
-### --- Plot Dominant Serotypes --- ###
-
-ggplot(long, aes(bin, factor(serotype, levels = 4:1),
-                 fill = model_dom, alpha = agree)) +
-  geom_tile() +
-  facet_wrap(~ source, ncol = 1, labeller = as_labeller(labels)) +
-  scale_fill_manual(values = c("TRUE" = "darkblue", "FALSE" = "darkred"),
-                    labels = c("TRUE" = "Dominant",
-                               "FALSE" = "Non-Dominant"),
-                    name = NULL) +
-  scale_alpha_manual(values = c("TRUE" = .15, "FALSE" = 1),
-                     labels = c("TRUE" = "Correct",
-                                "FALSE" = "Incorrect"),
-                     name = NULL) +
-  guides(alpha = guide_legend(override.aes = list(fill = "lightblue"))) +
-  labs(x = "Bin", y = "Serotype") +
-  theme_minimal() +
-  theme(axis.text.x = element_blank(), axis.ticks.x = element_blank(),
-        panel.grid = element_blank())
-```
-
 ```{r echo=FALSE}
-
-### --- Calculate Prediction Accuracy --- ###
-
-# % dominant correct (ties get partial credit)
-truth <- as.matrix(ev[sprintf(sources[["Cases"]], 1:4)])
-accuracy <- sapply(sources[c("Areas", "DM", "FL")], function(f) {
-  pred <- as.matrix(ev[sprintf(f, 1:4)])
-  100 * mean(rowSums(pred & truth) / rowSums(pred), na.rm = TRUE)
-})
-
-knitr::kable(
-  data.frame(Source = names(accuracy), Accuracy = sprintf("%.1f%%", accuracy)),
-  caption = "% Accuracy Predicting Dominant Serotype"
-)
 
 
 ### --- Compare Simpson's Dominance --- ###
@@ -626,6 +595,357 @@ knitr::kable(
 )
 
 
+
+```
+
+```{r  echo=FALSE}
+prevalence_cuttoff <- .655
+binned<- dominance$prevalence(binned, prevalence_cuttoff)
+
+comargo_cuttoff <- .22
+binned<- dominance$comargo(binned, comargo_cuttoff)
+
+dropoff_cuttoff <- .84
+binned<- dominance$dropoff(binned, dropoff_cuttoff)
+
+cumulative_cuttoff <- .37
+binned<- dominance$cumulative(binned, cumulative_cuttoff)
+
+sources <- c(
+  Areas = "DEN%d_dom",
+  DM    = "DM_%d_dom",
+  FL    = "FL_%d_dom",
+  #ratio    = "ratio_%d",
+  prevalence = "prevalence_%d",
+  comargo    = "comargo_%d",
+  dropoff    = "dropoff_%d",
+  cumulative = "cumulative_%d",
+  #OB    = "OB_%d_dom",
+  Cases = "case_%d_dom"
+)
+
+labels <- c(
+  Areas = "Spatial Presence",
+  DM    = "Dirichlet Multinomial",
+  FL    = "Fractional Logistic",
+  #ratio    = "Ratio Heuristic (.5)",
+  #dropoff    = paste0("Dropoff Heuristic (", dropoff_cuttoff, ")"),
+  prevalence = paste0("Prevalence Heuristic (", prevalence_cuttoff, ")"),
+  comargo    = paste0("Comargo Heuristic (", comargo_cuttoff, ")"),
+  dropoff    = paste0("Dropoff Heuristic (", dropoff_cuttoff, ")"),
+  cumulative = paste0("Cumulative Heuristic (", cumulative_cuttoff, ")"),
+  ##OB    = "Ordered Beta"
+  Cases = "Serotyped Cases"
+)
+
+
+
+```
+
+```{r}
+# Order bins by dominant case serotype, then by how dominant it is
+d <- binned
+ev <- d[which(rowSums(d[, case_cols]) > 0), ]
+case_prop <- as.matrix(ev[, case_cols]) / rowSums(ev[, case_cols])
+ev$bin <- seq_len(nrow(ev))
+ord <- order(max.col(case_prop, ties.method = "first"), -apply(case_prop, 1, max))
+ev$bin <- factor(ev$bin, levels = ev$bin[ord])
+```
+
+```{r echo=FALSE}
+
+### --- Calculate Prediction Accuracy --- ###
+truth <- as.matrix(d[sprintf(sources[["Cases"]], 1:4)])
+pred <- as.matrix(d[sprintf(sources[["Areas"]], 1:4)])
+
+
+predictors <- sources[names(sources) != "Cases"]
+
+accuracy <- sapply(predictors, function(f) {
+  pred  <- as.matrix(d[sprintf(f, 1:4)])
+  match <- pred == truth   # logical matrix, TRUE where cells agree
+
+  c(row  = 100 * mean(rowSums(match) == ncol(match), na.rm = TRUE),
+    cell = 100 * mean(match, na.rm = TRUE))
+})
+
+knitr::kable(
+    data.frame(
+    Source = unname(labels[colnames(accuracy)]),
+    Row    = sprintf("%.1f%%", accuracy["row", ]),
+    Cell   = sprintf("%.1f%%", accuracy["cell", ])
+  ),
+  col.names = c("Source", "Row Accuracy", "Cell Accuracy"),
+  align     = c("l", "r", "r"),
+  caption   = "% Accuracy Predicting Dominant Serotype"
+)
+acc_df <- data.frame(
+  source = unname(labels[colnames(accuracy)]),
+  Row    = unname(accuracy["row", ]),
+  Cell   = unname(accuracy["cell", ])
+)
+acc_df$source <- reorder(acc_df$source, acc_df$Row)
+#acc_df$source <- factor(acc_df$source, levels = acc_df$source)
+ggplot(acc_df, aes(x = source)) +
+  geom_col(aes(y = Row, fill = "Row accuracy"), width = 0.6) +
+  geom_errorbar(aes(ymin = Cell, ymax = Cell, colour = "Cell accuracy"),
+              width = 0.5, linewidth = 1) +
+  geom_errorbar(aes(ymin = Row, ymax = Row, colour = "Row accuracy"),
+              width = 0.7, linewidth = 1) +
+  geom_text(aes(y = Row, label = sprintf("%.1f%%", Row)),
+            vjust = 1.8) +
+  geom_text(aes(y = Cell, label = sprintf("%.1f%%", Cell)),
+            vjust = 1.8) +
+  scale_colour_manual(values = c("Row accuracy" = "steelblue", "Cell accuracy" = "grey80")) +
+  scale_fill_manual(values = c("Row accuracy" = scales::alpha("steelblue", 0.5))) +
+  scale_y_continuous(limits = c(0, 100), breaks = seq(0, 100, 25)) +
+  labs(title = "% Accuracy Predicting Dominant Serotype",
+       x = NULL, y = "Accuracy (%)", fill = NULL, colour = NULL) +
+  theme_minimal() +
+  theme(panel.grid = element_blank()) +
+  theme(legend.position = "top")
+
+```
+
+```{r echo=FALSE}
+
+long <- do.call(rbind, lapply(names(sources), function(s) {
+  model_dom <- unlist(d[sprintf(sources[[s]], 1:4)], use.names = FALSE)
+  case_dom  <- unlist(d[sprintf("case_%d_dom", 1:4)], use.names = FALSE)
+
+  data.frame(bin      = rep(ev$bin, 4),
+             serotype = rep(1:4, each = nrow(d)),
+             source   = s,
+             case_dom = as.logical(case_dom),
+             model_dom = as.logical(model_dom),
+             agree    = as.logical(model_dom) == as.logical(case_dom))
+}))
+
+long$source <- factor(long$source, levels = names(sources))
+
+
+### --- Plot Dominant Serotypes --- ###
+
+ggplot(long, aes(bin, factor(serotype, levels = 4:1),
+                 fill = model_dom, alpha = agree)) +
+  geom_tile() +
+  facet_wrap(~ source, ncol = 1, labeller = as_labeller(labels)) +
+  scale_fill_manual(values = c("TRUE" = "darkblue", "FALSE" = "darkred"),
+                    labels = c("TRUE" = "Dominant",
+                               "FALSE" = "Non-Dominant"),
+                    name = NULL) +
+  scale_alpha_manual(values = c("TRUE" = .15, "FALSE" = 1),
+                     labels = c("TRUE" = "Correct",
+                                "FALSE" = "Incorrect"),
+                     name = NULL) +
+  guides(alpha = guide_legend(override.aes = list(fill = "grey55"))) +
+  labs(x = "Bin", y = "Serotype") +
+  theme_minimal() +
+  theme(axis.text.x = element_blank(), axis.ticks.x = element_blank(),
+        panel.grid = element_blank())
 ```
 
 ### Cross Validation
+
+
+```{r echo=FALSE}
+
+library(rsample)
+set.seed(123)
+
+samples <- group_mc_cv(d, group = iso, prop = .8, times = 5)
+
+split1 <- samples$splits[[1]]
+
+monteCarlo <- function(){
+  
+}
+
+
+fit_one <- function(split) {
+  # Training Data
+  train <<- analysis(split)
+  fractionalLogistic(train) # stores fit as FL globally 
+  train_FL <<- FL
+  # Testing Data
+  test  <<- assessment(split)
+  fractionalLogistic(test) # stores fit as FL globally
+  test_FL <<- FL
+  
+  # Predict test from training model
+  pred <<- predict(train_FL, newdata = test, type = "response")
+  p <- pmin(pmax(pred, 1e-6), 1 - 1e-6)
+  
+  tibble(
+    rmse    = sqrt(mean((test$case_D - pred)^2)),
+    mae     = mean(abs(test$case_D - pred)),
+    rsq     = cor(test$case_D, pred)^2
+  )
+}
+
+mc_df <- samples |>
+  mutate(metrics = purrr::map(splits, fit_one)) |>
+  tidyr::unnest(metrics)
+
+# summary
+mc_df |> summarise(across(c(rmse, mae, rsq), list(mean = mean, sd = sd)))
+
+# plot the distribution of error across resamples
+ggplot(mc_df, aes(rmse)) + geom_histogram()
+
+ggplot(mc_df, aes(mae)) + geom_histogram()
+
+ggplot(mc_df, aes(rsq)) + geom_histogram()
+
+sd(d$case_D)
+
+
+fit_one <- function(split) {
+    # Training Data
+    train <<- analysis(split)
+    fractionalLogistic(train) # stores fit as FL globally 
+    train_FL <<- FL
+    # Testing Data
+    test  <<- assessment(split)
+    fractionalLogistic(test) # stores fit as FL globally
+    test_FL <<- FL
+    
+    # Predict test from training model
+    pred <<- predict(train_FL, newdata = test, type = "response")
+    p <- pmin(pmax(pred, 1e-6), 1 - 1e-6)
+    
+    tibble(
+      rmse    = sqrt(mean((test$case_D - pred)^2)),
+      mae     = mean(abs(test$case_D - pred)),
+      rsq     = cor(test$case_D, pred)^2
+    )
+}
+
+fit_one(samples[[splits]][0])
+
+samples[[splits]]  
+
+samples$splits
+
+monteCarlo <- function(df, group, prop = 4/5, times = 1000){
+  
+  samples <- group_mc_cv(df, group = {{group}}, prop = prop, times = times)
+  
+  fit_one <- function(split) {
+    # Training Data
+    train <<- analysis(split)
+    fractionalLogistic(train) # stores fit as FL globally 
+    train_FL <<- FL
+    # Testing Data
+    test  <<- assessment(split)
+    fractionalLogistic(test) # stores fit as FL globally
+    test_FL <<- FL
+    
+    # Predict test from training model
+    pred <<- predict(train_FL, newdata = test, type = "response")
+    p <- pmin(pmax(pred, 1e-6), 1 - 1e-6)
+    
+    tibble(
+      rmse    = sqrt(mean((test$case_D - pred)^2)),
+      mae     = mean(abs(test$case_D - pred)),
+      rsq     = cor(test$case_D, pred)^2
+    )
+  }
+  
+  mc_df <- samples %>%
+    mutate(metrics = purrr::map(splits, fit_one)) %>%
+    tidyr::unnest(metrics)
+  
+  
+  res <- list()
+  
+  res$mc <- mc_df
+  
+  # summary
+  res$summary <- mc_df %>% summarise(across(c(rmse, mae, rsq), list(mean = mean, sd = sd)))
+  
+  res$plots <- list()
+  
+  # plot the distribution of error across resamples
+  res$plots$rmse_hist <- ggplot(mc_df, aes(rmse)) + geom_histogram()
+  
+  res$plots$mae_hist <- ggplot(mc_df, aes(mae)) + geom_histogram()
+  
+  res$plots$rsq_hist <- ggplot(mc_df, aes(rsq)) + geom_histogram()
+  
+  
+  return(res)
+}
+
+analysis(split1) %>% distinct(iso)
+  fit_one <- function(split) {
+    # Training Data
+    train <<- analysis(split)
+    fractionalLogistic(train) # stores fit as FL globally 
+    train_FL <<- FL
+    # Testing Data
+    test  <<- assessment(split)
+    fractionalLogistic(test) # stores fit as FL globally
+    test_FL <<- FL
+    
+    # Predict test from training model
+    pred <<- predict(train_FL, newdata = test, type = "response")
+    p <- pmin(pmax(pred, 1e-6), 1 - 1e-6)
+    
+    tibble(
+      rmse    = sqrt(mean((test$case_D - pred)^2)),
+      mae     = mean(abs(test$case_D - pred)),
+      rsq     = cor(test$case_D, pred)^2
+    )
+  }
+  
+  mc_df <- samples %>%
+    mutate(metrics = purrr::map(splits, fit_one)) %>%
+    tidyr::unnest(metrics)
+  
+groups <- samples %>%
+  mutate(metrics = purrr::map(splits, fit_one)) %>%
+  tidyr::unnest(metrics)
+
+```
+
+```{r}
+
+mc_country <- monteCarlo(d, country, .8, 1000)
+mc_country$summary
+
+mc_region <- monteCarlo(d, Region, .8, 1000)
+mc_region$summary
+
+```
+
+```{r}
+all_groups <- unique(samples$splits[[1]]$data$country)
+
+membership <- map_dfr(seq_along(res), function(i) {
+  tibble(split = i,
+         overall_rmse = res[[i]]$overall_rmse,
+         country = all_groups,
+         in_train = all_groups %in% res[[i]]$train_groups)
+})
+
+# Simple version: mean overall RMSE when in training vs not
+impact <- membership %>%
+  group_by(country, in_train) %>%
+  summarise(mean_rmse = mean(overall_rmse), .groups = "drop") %>%
+  pivot_wider(names_from = in_train, values_from = mean_rmse,
+              names_prefix = "in_train_") %>%
+  mutate(impact = in_train_FALSE - in_train_TRUE)  # positive = helps the model
+```
+
+See errors when MCCV by:
+1. country
+2. region
+... 3. Down the line, do by 5-year chunk.
+
+Analyze how 
+# Results
+
+```{r}
+bins$country_year 
+```

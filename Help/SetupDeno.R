@@ -62,13 +62,13 @@ setup <- function(){
   
   # Bin by Country and Year
   config <- list(spaceCol = "country", preserveCols = c("iso", "Region", "SuperRegion"))
-  bins[['country_year']] <- calcDominanceHeuristics(binPresence(presence_df, config))
+  bins[['country_year']] <- (binPresence(presence_df, config)) #calcDominanceHeuristics
   # Bin by Region and Year
   config <- list(spaceCol = "Region", preserveCols = c("SuperRegion"))
-  bins[['region_year']] <- calcDominanceHeuristics(binPresence(presence_df, config))
+  bins[['region_year']] <- (binPresence(presence_df, config))#calcDominanceHeuristics
   # Bin by Super Region and Year 
   config <- list(spaceCol = "SuperRegion", preserveCols = c())
-  bins[['superRegion_year']] <- calcDominanceHeuristics(binPresence(presence_df, config))
+  bins[['superRegion_year']] <- (binPresence(presence_df, config))#calcDominanceHeuristics
   
   
   ## All Time =>
@@ -81,13 +81,13 @@ setup <- function(){
   #bins[['location_allTime']] <- calcDominanceHeuristics(binPresence(presence_df, config))
   # Bin by Country and All Time
   config <- list(spaceCol = "country", preserveCols = c("iso", "Region", "SuperRegion"), binAllTime = TRUE)
-  bins[['country_allTime']] <- calcDominanceHeuristics(binPresence(presence_df, config))
+  bins[['country_allTime']] <- binPresence(presence_df, config)
   # Bin by Region and All Time
   config <- list(spaceCol = "Region", preserveCols = c ("SuperRegion"), binAllTime = TRUE)
-  bins[['region_allTime']] <- calcDominanceHeuristics(binPresence(presence_df, config))
+  bins[['region_allTime']] <- binPresence(presence_df, config)
   # Bin by Super Region and All Time
   config <- list(spaceCol = "SuperRegion", preserveCols = c(), binAllTime = TRUE)
-  bins[['superRegion_allTime']] <- calcDominanceHeuristics(binPresence(presence_df, config))
+  bins[['superRegion_allTime']] <- binPresence(presence_df, config)
   
   ## All Space =>
   # Bin by Country and All Time

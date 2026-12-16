@@ -33,8 +33,8 @@ plot_map <- function(sf, fill, global){
   pad <- 0.05 * max(bb["xmax"] - bb["xmin"], bb["ymax"] - bb["ymin"])
   
   p <- ggplot() +
-    geom_sf(data = world_sf, fill = "grey95", color = "grey95") +
-    geom_sf(data = sf, aes(fill = {{fill}}), linewidth = 0.2) +
+    geom_sf(data = world_sf, fill = "grey96", color = "grey96") +
+    geom_sf(data = sf, aes(fill = {{fill}}), color="grey96", linewidth = 0.2) +
     coord_sf(
       crs = projection,
       xlim = c(bb[["xmin"]] - pad, bb[["xmax"]] + pad),
@@ -45,7 +45,14 @@ plot_map <- function(sf, fill, global){
     theme(
       axis.text = element_blank(),
       axis.title = element_blank(),
-      panel.grid = element_blank()
+      panel.grid = element_blank(),
+      plot.title = element_text(
+        family = "serif",
+        #face = "bold",
+        size = 24,
+        hjust = 0.5
+      ),
+      plot.margin = margin(t = 0, r = 0, b = 0, l = 0)
     )
     
   
