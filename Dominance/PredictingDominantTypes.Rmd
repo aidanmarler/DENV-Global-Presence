@@ -748,19 +748,9 @@ ggplot(long, aes(bin, factor(serotype, levels = 4:1),
 ### Cross Validation
 
 
-```{r echo=FALSE}
-
-library(rsample)
-set.seed(123)
-
 samples <- group_mc_cv(d, group = iso, prop = .8, times = 5)
 
 split1 <- samples$splits[[1]]
-
-monteCarlo <- function(){
-  
-}
-
 
 fit_one <- function(split) {
   # Training Data
@@ -787,82 +777,62 @@ mc_df <- samples |>
   mutate(metrics = purrr::map(splits, fit_one)) |>
   tidyr::unnest(metrics)
 
-# summary
-mc_df |> summarise(across(c(rmse, mae, rsq), list(mean = mean, sd = sd)))
 
-# plot the distribution of error across resamples
-ggplot(mc_df, aes(rmse)) + geom_histogram()
-
-ggplot(mc_df, aes(mae)) + geom_histogram()
-
-ggplot(mc_df, aes(rsq)) + geom_histogram()
-
-sd(d$case_D)
+```{r echo=FALSE}
+library(rsample)
+set.seed(123)
 
 
-fit_one <- function(split) {
-    # Training Data
-    train <<- analysis(split)
-    fractionalLogistic(train) # stores fit as FL globally 
-    train_FL <<- FL
-    # Testing Data
-    test  <<- assessment(split)
-    fractionalLogistic(test) # stores fit as FL globally
-    test_FL <<- FL
-    
-    # Predict test from training model
-    pred <<- predict(train_FL, newdata = test, type = "response")
-    p <- pmin(pmax(pred, 1e-6), 1 - 1e-6)
-    
-    tibble(
-      rmse    = sqrt(mean((test$case_D - pred)^2)),
-      mae     = mean(abs(test$case_D - pred)),
-      rsq     = cor(test$case_D, pred)^2
-    )
+
+fit_one <- function(split, model) {
+  # Training Data
+  train <<- analysis(split)
+  if (model == "DM"){
+    dirichletMultinomial(train) 
+    fit <- DM 
+  } else if (model =="FL"){
+    fractionalLogistic(train) 
+    fit <- FL
+  }
+  # Testing Data
+  test  <<- assessment(split)
+  
+  # Predict test from training model
+  pred <<- predict(fit, newdata = test, type = "response")
+  p <- pmin(pmax(pred, 1e-6), 1 - 1e-6)
+  
+  tibble(
+    rmse    = sqrt(mean((test$case_D - pred)^2)),
+    mae     = mean(abs(test$case_D - pred)),
+    rsq     = cor(test$case_D, pred)^2
+  )
 }
 
-fit_one(samples[[splits]][0])
 
-samples[[splits]]  
-
-samples$splits
-
-monteCarlo <- function(df, group, prop = 4/5, times = 1000){
+monteCarlo <- function(df, group, model, prop = 4/5, times = 1000){
   
   samples <- group_mc_cv(df, group = {{group}}, prop = prop, times = times)
   
-  fit_one <- function(split) {
-    # Training Data
-    train <<- analysis(split)
-    fractionalLogistic(train) # stores fit as FL globally 
-    train_FL <<- FL
-    # Testing Data
-    test  <<- assessment(split)
-    fractionalLogistic(test) # stores fit as FL globally
-    test_FL <<- FL
-    
-    # Predict test from training model
-    pred <<- predict(train_FL, newdata = test, type = "response")
-    p <- pmin(pmax(pred, 1e-6), 1 - 1e-6)
-    
-    tibble(
-      rmse    = sqrt(mean((test$case_D - pred)^2)),
-      mae     = mean(abs(test$case_D - pred)),
-      rsq     = cor(test$case_D, pred)^2
-    )
-  }
   
   mc_df <- samples %>%
-    mutate(metrics = purrr::map(splits, fit_one)) %>%
+    mutate(metrics = purrr::map(splits, \(s) fit_one(s, model = model))) %>%
     tidyr::unnest(metrics)
   
+  group_tracker <- mc_df 
   
   res <- list()
   
   res$mc <- mc_df
   
   # summary
-  res$summary <- mc_df %>% summarise(across(c(rmse, mae, rsq), list(mean = mean, sd = sd)))
+  res$summary <- mc_df %>%
+    summarise(across(c(rmse, mae, rsq), list(mean = mean, sd = sd))) %>%
+    pivot_longer(
+      everything(),
+      names_to = c("metric", ".value"),
+      names_sep = "_"
+    ) %>%
+    mutate(metric = toupper(metric))
   
   res$plots <- list()
   
@@ -877,73 +847,55 @@ monteCarlo <- function(df, group, prop = 4/5, times = 1000){
   return(res)
 }
 
-analysis(split1) %>% distinct(iso)
-  fit_one <- function(split) {
-    # Training Data
-    train <<- analysis(split)
-    fractionalLogistic(train) # stores fit as FL globally 
-    train_FL <<- FL
-    # Testing Data
-    test  <<- assessment(split)
-    fractionalLogistic(test) # stores fit as FL globally
-    test_FL <<- FL
-    
-    # Predict test from training model
-    pred <<- predict(train_FL, newdata = test, type = "response")
-    p <- pmin(pmax(pred, 1e-6), 1 - 1e-6)
-    
-    tibble(
-      rmse    = sqrt(mean((test$case_D - pred)^2)),
-      mae     = mean(abs(test$case_D - pred)),
-      rsq     = cor(test$case_D, pred)^2
-    )
-  }
-  
-  mc_df <- samples %>%
-    mutate(metrics = purrr::map(splits, fit_one)) %>%
-    tidyr::unnest(metrics)
-  
-groups <- samples %>%
-  mutate(metrics = purrr::map(splits, fit_one)) %>%
-  tidyr::unnest(metrics)
-
 ```
 
+#### Country
+Performing MCCV and grouping by country shows us that our model certainly 
+Our truthed target data has a Standard Deviation  of .25, and our model has an Root Mean Square Error of .23 and sd of .04, we can say there is a pretty standard error of .
 ```{r}
 
-mc_country <- monteCarlo(d, country, .8, 1000)
+
+mc_country <- monteCarlo(d, country, "FL", .8, 1000)
 mc_country$summary
+mc_country$plots$rmse_hist
+mc_country$plots$mae_hist
+mc_country$plots$rsq_hist
 
-mc_region <- monteCarlo(d, Region, .8, 1000)
-mc_region$summary
+paste0("Case Data Simpon's Dominance Standard Deviation:", sd(d$case_D) )
+
+knitr::kable(
+  mc_country$summary,
+  digits = 3,
+  align="c",
+  col.names = c("Metric","μ","σ"),
+  caption = "Monte-Carlo Cross Validation Results - Country Groups"
+)
 
 ```
 
+#### Region
+Performing MCCV and region
 ```{r}
-all_groups <- unique(samples$splits[[1]]$data$country)
 
-membership <- map_dfr(seq_along(res), function(i) {
-  tibble(split = i,
-         overall_rmse = res[[i]]$overall_rmse,
-         country = all_groups,
-         in_train = all_groups %in% res[[i]]$train_groups)
-})
+mc_region <- monteCarlo(d, Region, "FL", .8, 1000)
 
-# Simple version: mean overall RMSE when in training vs not
-impact <- membership %>%
-  group_by(country, in_train) %>%
-  summarise(mean_rmse = mean(overall_rmse), .groups = "drop") %>%
-  pivot_wider(names_from = in_train, values_from = mean_rmse,
-              names_prefix = "in_train_") %>%
-  mutate(impact = in_train_FALSE - in_train_TRUE)  # positive = helps the model
+
+mc_region$plots$rmse_hist
+mc_region$plots$mae_hist
+mc_region$plots$rsq_hist
+
+paste0("Case Data Simpon's Dominance Standard Deviation:", sd(d$case_D) )
+
+knitr::kable(
+  mc_region$summary,
+  digits = 3,
+  align="c",
+  col.names = c("Metric","μ","σ"),
+  caption = "Monte-Carlo Cross Validation Results - Region Groups"
+)
+
 ```
 
-See errors when MCCV by:
-1. country
-2. region
-... 3. Down the line, do by 5-year chunk.
-
-Analyze how 
 # Results
 
 ```{r}
