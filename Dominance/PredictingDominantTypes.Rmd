@@ -162,7 +162,10 @@ source("../Help/SetupDeno.R")
 source("../Visualization/Mapping.R")
 ```
 
+
 Serotype Presence dataset, combined Janey and Shaila.
+
+
 ```{r echo=FALSE}
 library(RColorBrewer)
 # map the world, highlight by number of case reports per country
@@ -173,62 +176,46 @@ t <- paste0("Presence Reports by country - ",
             "-", 
             max(bins$country_year$year, na.rm = TRUE))
 
-cs <- binned_scale(
-    aesthetics = "fill",
-    palette = function(x) RColorBrewer::brewer.pal(length(x) + 1, "YlGnBu")[-1],
-    transform = "log10",
-    labels = scales::label_comma(),
-    name = "Frequency",
-    guide = "coloursteps"
-  )
+sf <- get_map_sf(bins$country_allTime)
 
-map_sf <- get_map_sf(bins$country_allTime)
-
-p <- plot_map(map_sf, areas, TRUE) +
-  cs +
+p <- plot_map(sf, areas, TRUE) +
+  cs$bin_log_skip +
   labs(title = "Presence Reports by country - 1927-2026")
   
-ggsave("../Visualization/Plots/globalPresenceFrequency.png", width = 12, height = 6, dpi= 200, bg="white", plot=p)
+ggsave("../Visualization/Maps/globalPresenceFrequency.png", width = 12, height = 6, dpi= 200, bg="white", plot=p)
 
 print(p)
 
 ```
 
+
 Subset with serotyped case counts
+
+
 ```{r echo=FALSE}
 # map the world, highlight by number of case reports per country
 # Load each, tag with ISO, combine
 case_report_count <- raw_deno %>%
   count(iso, name = "count")
 
-cs <- binned_scale(
-    aesthetics = "fill",
-    palette = function(x) RColorBrewer::brewer.pal(length(x) + 1, "YlGnBu")[-1],
-    transform = "log10",
-    labels = scales::label_comma(),
-    name = "Frequency",
-    guide = "coloursteps"
-  )
-
 t <- paste0("Serotyped Case Counts Reports, by country - ", 
             min(raw_deno$Start_Year, na.rm = TRUE), 
             "-", 
             max(raw_deno$End_Year, na.rm = TRUE))
 
-map_sf <- get_map_sf(case_report_count)
+sf <- get_map_sf(case_report_count)
 
-p <- plot_map(map_sf, count, TRUE) +
-  cs +
+p <- plot_map(sf, count, TRUE) +
+  cs$bin_log_skip +
   labs(title = t)
 
-
-ggsave("../Visualization/Plots/globalCasesFrequency.png", width = 12, height = 6, dpi= 300, bg="white", plot=p)
-
+ggsave("../Visualization/Maps/globalCasesFrequency.png", width = 12, height = 6, dpi= 300, bg="white", plot=p)
 
 print(p)
 ```
 
 Breakdown of number of reports by area
+
 ```{r echo=FALSE}
 # Super Region
 case_report_count <- raw_deno %>%
@@ -236,13 +223,13 @@ case_report_count <- raw_deno %>%
   arrange(desc(count))
 
 p <- ggplot(case_report_count, aes(x = count, y = reorder(SuperRegion, count), fill = SuperRegion)) +
+  scale_fill_brewer(palette = "Dark2") +
   geom_col() +
   geom_text(aes(label = count), hjust = -0.2, size = 3) +
   scale_x_continuous(expand = expansion(mult = c(0, 0.1))) +
-  labs(x = "Count", y = NULL, fill = "Super Region") +
-  theme_minimal() + 
-  theme(panel.grid.major.y = element_blank(), 
-        panel.grid.minor.x = element_blank(), 
+  labs(x = "Count", y = NULL, title="Case Reports per Super Region") +
+  theme_clean +
+  theme(panel.grid.major.x = element_line(color = "grey90", linewidth = 0.3),
         legend.position = "none")
 
 print(p)
@@ -254,17 +241,16 @@ case_report_count <- raw_deno %>%
   arrange(desc(count))
 
 p <- ggplot(case_report_count, aes(x = count, y = reorder(Region, count), fill = SuperRegion)) +
+  scale_fill_brewer(palette = "Dark2") +
   geom_col() +
   geom_text(aes(label = count), hjust = -0.2, size = 3) +
   scale_x_continuous(expand = expansion(mult = c(0, 0.1))) +
-  labs(x = "Count", y = NULL, fill = "Super Region") +
-  theme_minimal() + 
-  theme(panel.grid.major.y = element_blank(), 
-        panel.grid.minor.x = element_blank(),
+  labs(x = "Count", y = NULL, title="Case Reports per Region") +
+  theme_clean +
+  theme(panel.grid.major.x = element_line(color = "grey90", linewidth = 0.3),
         legend.position = "none")
 
 print(p)
-
 
 # Country
 case_report_count <- raw_deno %>%
@@ -275,11 +261,11 @@ p <- ggplot(case_report_count, aes(x = count, y = reorder(country, count), fill 
   geom_col() +
   geom_text(aes(label = count), hjust = -0.2, size = 3) +
   scale_x_continuous(expand = expansion(mult = c(0, 0.1))) +
-  labs(x = "Count", y = NULL, fill = "Super Region") +
-  theme_minimal() + 
-  theme(panel.grid.major.y = element_blank(), 
-        panel.grid.minor.x = element_blank(),
-        legend.position = "none")
+  labs(x = "Count", y = NULL, title="Case Reports per Country") +
+  theme_clean +
+  theme(panel.grid.major.x = element_line(color = "grey90", linewidth = 0.3),
+        legend.position = "none") +
+  scale_fill_brewer(palette = "Dark2")
 
 print(p)
 
@@ -288,6 +274,7 @@ print(p)
 ```
 
 Cases Serotyped, per report
+
 ```{r echo=FALSE}
 
 print(summary(raw_deno$cases))
@@ -298,57 +285,282 @@ ranked <- raw_deno %>%
   arrange(cases) %>%
   mutate(rank = row_number())
 
-p <- ggplot(ranked, aes(x = rank, y = cases, color=cases)) +
-  geom_point() +
-  scale_color_viridis_c(
-    transform = "log10",
-    labels = scales::label_comma(),
-    name = "Cases"
-  ) +
-  labs(x = "Order Reports", y = "Cases", title = "Serotyped Cases by Report") +
-  theme_minimal() +
-  theme(
-    panel.grid.minor = element_blank()
-  )
+# 
+# p <- ggplot(ranked, aes(x = rank, y = cases, color=cases)) +
+#   geom_point() +
+#   scale_color_viridis_c(
+#     transform = "log10",
+#     labels = scales::label_comma(),
+#     name = "Cases"
+#   ) +
+#   labs(x = "Order Reports", y = "Cases", title = "Cases Serotyped per Report") +
+#   theme_clean
+# 
+# print(p)
+# 
+# 
+# 
+# p <- ggplot(ranked, aes(x = rank, y = cases, color=cases)) +
+#   geom_point() +
+#   scale_color_viridis_c(
+#     transform = "log10",
+#     labels = scales::label_comma(),
+#     name = "Cases"
+#   ) +
+#   scale_y_log10(labels = scales::label_comma()) +
+#   labs(x = "Order Reports", y = "Cases (log scale)", title = "Cases Serotyped per Report (log)") +
+#   theme_clean
+# 
+# print(p)
+
+p <- ggplot(ranked, aes(x = cases)) +
+  scale_x_continuous(transform = "log10") +
+  geom_histogram(binwidth = .24, color="white", fill = cs$blue) +
+  theme_clean +
+  theme(plot.margin = margin(t = 20, r =5, b = 15, l = 15)) +
+  labs(x="Cases (log10)", y="Frequency", title = "Cases Serotyped per Report")
 
 print(p)
 
-
-
-p <- ggplot(ranked, aes(x = rank, y = cases, color=cases)) +
-  geom_point() +
-  scale_color_viridis_c(
-    transform = "log10",
-    labels = scales::label_comma(),
-    name = "Cases"
-  ) +
-  scale_y_log10(labels = scales::label_comma()) +
-  labs(x = "Order Reports", y = "Cases (log scale)", title = "Serotyped Cases by Report (log)") +
-  theme_minimal() +
-  theme(
-    panel.grid.minor = element_blank()
-  )
-
-print(p)
-
-
+ggsave("../Visualization/Plots/casesPerReport.png", width = 12, height = 6, dpi= 600, bg="white", plot=p)
 ```
 
 Serotype Presences over time
+
 ```{r echo=FALSE}
 # plot case reports on timeline
 count <- bins$country_year %>%
   count(year, name = "count") %>%
   arrange(desc(year))
-count
+#count
 
 # plot #
 ```
 
 Serotype Cases over time
+
 ```{r echo=FALSE}
 # plot case reports on timeline
 
+```
+
+## Regions
+### Brazil 
+
+```{r echo=FALSE}
+preserveCols = c("iso", "country", "Region", "SuperRegion")
+brazil_df <- presence_df %>% filter(iso == "BRA")
+
+### Debug ###
+# These two should be equal
+#nrow(brazil_df %>% filter(Admin==0))
+#nrow(brazil_df %>% filter(is.na(AD1))) # many here should not be NA...
+# is 127, should be 40
+
+# All Time
+config <- list(spaceCol = "location_key", binAllTime = TRUE, preserveCols = c(preserveCols, "AD1", "AD2", "AD3"))
+bins$brazil_at <- binPresence(brazil_df, config)
+
+# Yearly
+config <- list(spaceCol = "location_key", binAllSpace = TRUE, preserveCols = c(preserveCols))
+bins$brazil_y <- binPresence(brazil_df, config)
+
+# AD 1, All time
+config <- list(spaceCol = "AD1", binAllTime = TRUE, preserveCols = preserveCols)
+bins$brazilAD1_at <- binPresence(brazil_df, config)
+
+# AD 1, yearly
+config <- list(spaceCol = "AD1", preserveCols = preserveCols)
+bins$brazilAD1_y <- binPresence(brazil_df, config)
+
+```
+
+
+Maps of the
+
+
+```{r echo=FALSE}
+### Mapping ###
+sf <- get_map_sf(bins$brazilAD1_at, AD=1)
+t <- paste0("Brazil: Presence Reports, by province - ", 
+            min(brazil_df$year, na.rm = TRUE), 
+            "-", 
+            max(brazil_df$year, na.rm = TRUE))
+p <- plot_map(sf, areas, FALSE) +
+  cs$bin_log +
+  labs(title = t)
+
+p
+ggsave("../Visualization/Maps/brazilPresenceFrequency_AD1.png", width = 12, height = 6, dpi= 300, bg="white", plot=p)
+```
+
+
+```{r echo=FALSE}
+
+df <- bins$brazil_y
+serotypeHeatmap(df, "Brazil Serotype Frequency", "Frequency")
+serotypeHeatmap(df, "Brazil Serotype Prevalence", "% of Reports", areas, FALSE)
+ggsave("../Visualization/Plots/brazilPrevalence.png", width = 12, height = 6, dpi= 600, bg="white")
+serotypeHeatmap(df, "Brazil Serotype Proportion", "% of Serotypes", positives, FALSE)
+
+serotypeTimeline(df, "Brazil Serotype Frequency", "Frequency", 1, FALSE)
+ggsave("../Visualization/Plots/brazilFrequency.png", width = 12, height = 6, dpi= 600, bg="white")
+serotypeTimeline(df, "Brazil Serotype Prevalence", "% of Reports", areas, FALSE)
+serotypeTimeline(df, "Brazil Serotype Proportion", "% of Serotypes", positives, FALSE)
+ggsave("../Visualization/Plots/brazilProporion.png", width = 12, height = 6, dpi= 600, bg="white")
+
+```
+
+```{r echo=FALSE}
+
+```
+
+
+### South Asia
+```{r echo=FALSE}
+### process data ### 
+preserveCols = c("iso", "country", "Region", "SuperRegion")
+SA_df <- presence_df %>% filter(Region == "South Asia")
+
+### Debug ###
+# These two should be equal
+# nrow(SA_df %>% filter(Admin==0)) # 133
+# nrow(SA_df %>% filter(is.na(AD1))) # 181 many here should not be NA...
+
+# All Time
+config <- list(spaceCol = "location_key", binAllTime = TRUE, preserveCols = c(preserveCols, "AD1", "AD2", "AD3"))
+bins$SA_at <- binPresence(SA_df, config)
+
+# By Year
+config <- list(spaceCol = "location_key", binAllSpace = TRUE, preserveCols = c())
+bins$SA_y <- binPresence(SA_df, config)
+
+# Admin 1
+config <- list(spaceCol = "AD1", preserveCols = preserveCols)
+bins$SAAD1_y <- binPresence(SA_df, config)
+
+# AD 1, All time
+config <- list(spaceCol = "AD1", binAllTime = TRUE, preserveCols = preserveCols)
+bins$SAAD1_at <- binPresence(SA_df, config)
+
+```
+
+
+```{r echo=FALSE}
+
+### Map ##
+sf <- get_map_sf(bins$SAAD1_at, AD=1)
+t <- paste0("South Asia: Presence Reports, by province - ", 
+            min(SA_df$year, na.rm = TRUE), 
+            "-", 
+            max(SA_df$year, na.rm = TRUE))
+p <- plot_map(sf, areas, FALSE) +
+  cs$bin_log +
+  labs(title = t)
+
+p
+ggsave("../Visualization/Maps/saPresenceFrequency_AD1.png", width = 12, height = 6, dpi= 300, bg="white", plot=p)
+
+
+### Map by country
+sf <- get_map_sf(bins$SAAD1_at, AD=0)
+t <- paste0("South Asia: Presence Reports, by country - ", 
+            min(SA_df$year, na.rm = TRUE), 
+            "-", 
+            max(SA_df$year, na.rm = TRUE))
+p <- plot_map(sf, areas, FALSE) +
+  cs$bin_log +
+  labs(title = t)
+
+p
+ggsave("../Visualization/Maps/saPresenceFrequency_AD0.png", width = 12, height = 6, dpi= 300, bg="white", plot=p)
+
+
+```
+
+```{r echo=FALSE}
+df <- bins$SA_y
+serotypeHeatmap(df, "South Asia Serotype Count", "Frequency")
+serotypeHeatmap(df, "South Asia Serotype Prevalence", "% of Reports", areas, FALSE)
+ggsave("../Visualization/Plots/saPrevalence.png", width = 12, height = 6, dpi= 600, bg="white")
+serotypeHeatmap(df, "South Asia Serotype Proportion", "% of Serotypes", positives, FALSE)
+
+serotypeTimeline(df, "South Asia Serotype Frequency", "Frequency", 1, FALSE)
+ggsave("../Visualization/Plots/saFrequency.png", width = 12, height = 6, dpi= 600, bg="white")
+serotypeTimeline(df, "South Asia Serotype Prevalence", "% of Reports", areas, FALSE)
+serotypeTimeline(df, "South Asia Serotype Proportion", "% of Serotypes", positives, FALSE)
+ggsave("../Visualization/Plots/saProportion.png", width = 12, height = 6, dpi= 600, bg="white")
+```
+
+### South East Asia
+```{r echo=FALSE}
+preserveCols = c("iso", "country", "Region", "SuperRegion")
+SEA_df <- presence_df %>% filter(Region == "Southeast Asia")
+
+### Debug ###
+# These two should be equal
+# nrow(SEA_df %>% filter(Admin==0)) # 133
+# nrow(SEA_df %>% filter(is.na(AD1))) # 181 many here should not be NA...
+
+# All Time
+config <- list(spaceCol = "location_key", binAllTime = TRUE, preserveCols = c(preserveCols, "AD1", "AD2", "AD3"))
+bins$SEA_at <- binPresence(SEA_df, config)
+
+# By Year
+config <- list(spaceCol = "location_key", binAllSpace = TRUE, preserveCols = c())
+bins$SEA_y <- binPresence(SEA_df, config)
+
+# Admin 1
+config <- list(spaceCol = "AD1", preserveCols = preserveCols)
+bins$SEAAD1_y <- binPresence(SEA_df, config)
+
+# AD 1, All time
+config <- list(spaceCol = "AD1", binAllTime = TRUE, preserveCols = preserveCols)
+bins$SEAAD1_at <- binPresence(SEA_df, config)
+
+```
+
+
+```{r echo=FALSE}
+### Map by province
+sf <- get_map_sf(bins$SEAAD1_at, AD=1)
+t <- paste0("Southeast Asia: Presence Reports, by province - ", 
+            min(SEA_df$year, na.rm = TRUE), 
+            "-", 
+            max(SEA_df$year, na.rm = TRUE))
+p <- plot_map(sf, areas, FALSE) +
+  cs$bin_log +
+  labs(title = t)
+p
+ggsave("../Visualization/Maps/seaPresenceFrequency_AD1.png", width = 12, height = 6, dpi= 300, bg="white", plot=p)
+
+
+### Map by country
+sf <- get_map_sf(bins$SEAAD1_at, AD=0)
+t <- paste0("Southeast Asia: Presence Reports, by country - ", 
+            min(SEA_df$year, na.rm = TRUE), 
+            "-", 
+            max(SEA_df$year, na.rm = TRUE))
+p <- plot_map(sf, areas, FALSE) +
+  cs$bin_log +
+  labs(title = t)
+p
+ggsave("../Visualization/Maps/seaPresenceFrequency_AD0.png", width = 12, height = 6, dpi= 300, bg="white", plot=p)
+
+```
+
+```{r echo=FALSE}
+df <- bins$SEA_y
+serotypeHeatmap(df, "Southeast Asia Serotype Count", "Frequency")
+serotypeHeatmap(df, "Southeast Asia Serotype Prevalence", "% of Reports", areas, FALSE)
+ggsave("../Visualization/Plots/seaPrevalence.png", width = 12, height = 6, dpi= 600, bg="white")
+serotypeHeatmap(df, "Southeast Asia Serotype Proportion", "% of Serotypes", positives, FALSE)
+
+serotypeTimeline(df, "Southeast Asia Serotype Frequency", "Frequency", 1, FALSE)
+ggsave("../Visualization/Plots/seaFrequency.png", width = 12, height = 6, dpi= 600, bg="white")
+serotypeTimeline(df, "Southeast Asia Serotype Prevalence", "% of Reports", areas, FALSE)
+serotypeTimeline(df, "Southeast Asia Serotype Proportion", "% of Serotypes", positives, FALSE)
+ggsave("../Visualization/Plots/seaProportione.png", width = 12, height = 6, dpi= 600, bg="white")
 ```
 
 # Modelling Predicted Proportions
@@ -356,16 +568,8 @@ Serotype Cases over time
 ```{r, include=FALSE}
 ### - SETUP - ###
 
-# This first line will run everything to install the packages, load the data,
-# and calculate dominance heuristics on it.
-
-# All future steps we do to process and load in more data should be done in
-# a new R script, and then this R script should be ran from Setup.R
-
-source("../Help/SetupDeno.R")
-
 # get bins of our case data
-binned <- bins$cases
+case_bin <- bins$cases
 
 # columns to store SP area counts
 area_cols <- paste0("DEN", 1:4)
@@ -373,18 +577,9 @@ area_cols <- paste0("DEN", 1:4)
 case_cols <- paste0("case_", 1:4)
 
 # calc simpsons for area and case data
-binned <- calcSimpsons(binned, "area", area_cols)
-binned <- calcSimpsons(binned, "case", case_cols)
+case_bin <- calcSimpsons(case_bin, "area", area_cols)
+case_bin <- calcSimpsons(case_bin, "case", case_cols)
 
-```
-
-```{r include=FALSE}
-#source("../Cleaning/SerotypedCases.R")
-# Get denominator data
-#bins_df <- pullDenominator("../Data/denominators.csv")
-#bins_df
-# Bin data based on denominators 
-#binned <- binWithMetadata (presence_df, bins_df)
 ```
 
 ```{r include=FALSE}
@@ -394,7 +589,8 @@ source("../Dominance/Models.R")
 ## Dirichlet-Multinomial
 
 ```{r include=FALSE}
-binned <- dirichletMultinomial(binned)
+DM <- dirichletMultinomial$train(case_bin)
+case_bin <- dirichletMultinomial$predict(case_bin, DM)
 ```
 
 #### Coeffiecients
@@ -452,8 +648,9 @@ This does not indicate success or accuracy. What determines that is how often it
 
 ```{r echo=FALSE}
 
-binned <- fractionalLogistic(binned)
-summary(binned$FL_D)
+FL <- fractionalLogistic$train(case_bin)
+case_bin <- fractionalLogistic$predict(case_bin, FL)
+summary(case_bin$FL_D)
 summary(FL)  # standard errors and dispersion
   
 ```
@@ -468,20 +665,21 @@ library(ggplot2)
 titles <- c(
   case_I = "Serotyped Cases",
   area_I = "Spatial Presence",
-  DM_I   = "Dirichlet Multinomial (model)",
-  FL_I   = "Fractional Logistic (model)"
+
+  FL_I   = "Fractional Logistic (model)",
+    DM_I   = "Dirichlet Multinomial (model)"
 )
 
 colors <- c(
   case_I = "steelblue",
   area_I = "darkred",
-  DM_I   = "grey50",
-  FL_I   = "grey50"
+  FL_I   = "grey50",
+  DM_I   = "grey50"
 )
 
-long <- binned %>%
+long <- case_bin %>%
   pivot_longer(
-    cols = c(case_I, area_I, DM_I, FL_I),
+    cols = c(case_I, area_I, FL_I, DM_I),
     names_to = "measure",
     values_to = "value") %>%
   mutate(measure = factor(measure, levels = names(titles)))
@@ -492,16 +690,22 @@ ggplot(long, aes(x = value, fill = measure)) +
   scale_x_continuous(breaks = seq(1, 4, by = 1)) +
   facet_wrap(~ measure, labeller = labeller(measure = titles),
              ncol = 2) +
-  xlab("1/Dominance") +
+  xlab("Estimated Co-Dominant Serotypes") +
   ylab("Frequency") +
   labs(title="Effective Serotypes")+
-  theme_minimal() +
-  theme(legend.position = "none")
+  theme_clean +
+  theme(
+    legend.position = "none",
+    panel.grid.major.x = element_line(color = "grey85", linewidth = 0.3)
+    )
+
+ggsave("../Visualization/Plots/effectiveSerotypes.png", width = 10, height = 6, dpi= 600, bg="white",)
+
   
 ```
 
 ```{r echo=FALSE}
-d <- binned
+d <- case_bin
 ev <- d[which(rowSums(d[, case_cols]) > 0), ]
 case_prop <- as.matrix(ev[, case_cols]) / rowSums(ev[, case_cols])
 
@@ -544,8 +748,17 @@ ggplot(I_long, aes(est_I, case_I)) +
   geom_abline(linetype = "dashed") +
   facet_wrap(~ source) +
   coord_equal(xlim = c(1, 4), ylim = c(1, 4)) +
-  labs(x = "Estimated Dominant Serotypes", y = "'Actual' Dominant Serotypes") +
-  theme_minimal()
+  labs(x = "Estimated Dominant Serotypes", y = "'Actual' Dominant Serotypes", 
+       title = "Comparing Models of Co-Dominant Serotypes ") +
+  theme_clean +
+  theme(
+    legend.position = "none",
+    panel.grid.major = element_line(color = "grey85", linewidth = 0.3)
+    )
+
+
+ggsave("../Visualization/Plots/modellingCoDominants.png", width = 14, height = 6, dpi= 600, bg="white",)
+
 ```
 
 ## Validation
@@ -575,7 +788,7 @@ compare_D <- rbind(
   )
 knitr::kable(
   compare_D,
-  digits = c(3, 3, 3, 0),   # one value per column
+  digits = c(2, 2, 2, 0),   # one value per column
   col.names = c("Mean abs. difference", "Bias", "Spearman ρ", "n"),
   caption = "Dominance Comparison"
 )
@@ -600,16 +813,16 @@ knitr::kable(
 
 ```{r  echo=FALSE}
 prevalence_cuttoff <- .655
-binned<- dominance$prevalence(binned, prevalence_cuttoff)
+case_bin<- dominance$prevalence(case_bin, prevalence_cuttoff)
 
 comargo_cuttoff <- .22
-binned<- dominance$comargo(binned, comargo_cuttoff)
+case_bin<- dominance$comargo(case_bin, comargo_cuttoff)
 
 dropoff_cuttoff <- .84
-binned<- dominance$dropoff(binned, dropoff_cuttoff)
+case_bin<- dominance$dropoff(case_bin, dropoff_cuttoff)
 
 cumulative_cuttoff <- .37
-binned<- dominance$cumulative(binned, cumulative_cuttoff)
+case_bin<- dominance$cumulative(case_bin, cumulative_cuttoff)
 
 sources <- c(
   Areas = "DEN%d_dom",
@@ -625,17 +838,17 @@ sources <- c(
 )
 
 labels <- c(
-  Areas = "Spatial Presence",
-  DM    = "Dirichlet Multinomial",
-  FL    = "Fractional Logistic",
+  Areas = "Spatial Presence \n(Simpson's D)",
+  DM    = "Dirichlet Multinomial \n(Simpson's D)",
+  FL    = "Fractional Logistic \n(Simpson's D)",
   #ratio    = "Ratio Heuristic (.5)",
   #dropoff    = paste0("Dropoff Heuristic (", dropoff_cuttoff, ")"),
-  prevalence = paste0("Prevalence Heuristic (", prevalence_cuttoff, ")"),
-  comargo    = paste0("Comargo Heuristic (", comargo_cuttoff, ")"),
-  dropoff    = paste0("Dropoff Heuristic (", dropoff_cuttoff, ")"),
-  cumulative = paste0("Cumulative Heuristic (", cumulative_cuttoff, ")"),
+  prevalence = paste0("Prevalence Heuristic \n(", prevalence_cuttoff, ")"),
+  comargo    = paste0("Comargo Heuristic \n(", comargo_cuttoff, ")"),
+  dropoff    = paste0("Dropoff Heuristic \n(", dropoff_cuttoff, ")"),
+  cumulative = paste0("Cumulative Heuristic \n(", cumulative_cuttoff, ")"),
   ##OB    = "Ordered Beta"
-  Cases = "Serotyped Cases"
+  Cases = "Serotyped Cases \n(Simpson's D)"
 )
 
 
@@ -644,12 +857,7 @@ labels <- c(
 
 ```{r}
 # Order bins by dominant case serotype, then by how dominant it is
-d <- binned
-ev <- d[which(rowSums(d[, case_cols]) > 0), ]
-case_prop <- as.matrix(ev[, case_cols]) / rowSums(ev[, case_cols])
-ev$bin <- seq_len(nrow(ev))
-ord <- order(max.col(case_prop, ties.method = "first"), -apply(case_prop, 1, max))
-ev$bin <- factor(ev$bin, levels = ev$bin[ord])
+d <- case_bin
 ```
 
 ```{r echo=FALSE}
@@ -669,45 +877,72 @@ accuracy <- sapply(predictors, function(f) {
     cell = 100 * mean(match, na.rm = TRUE))
 })
 
+acc_df <- data.frame(
+  label = unname(labels[colnames(accuracy)]),
+  Row    = unname(accuracy["row", ]),
+  Cell   = unname(accuracy["cell", ]),
+  source = unname(colnames(accuracy))
+)
+
+acc_df <- acc_df[order(acc_df$Row), ]
+
 knitr::kable(
-    data.frame(
-    Source = unname(labels[colnames(accuracy)]),
-    Row    = sprintf("%.1f%%", accuracy["row", ]),
-    Cell   = sprintf("%.1f%%", accuracy["cell", ])
+ data.frame(
+    Source = acc_df$label,
+    Row    = sprintf("%.1f%%", acc_df$Row),
+    Cell   = sprintf("%.1f%%", acc_df$Cell)
   ),
-  col.names = c("Source", "Row Accuracy", "Cell Accuracy"),
+  col.names = c("Source", "Year", "Serotype"),
   align     = c("l", "r", "r"),
+  row.names = FALSE,
   caption   = "% Accuracy Predicting Dominant Serotype"
 )
-acc_df <- data.frame(
-  source = unname(labels[colnames(accuracy)]),
-  Row    = unname(accuracy["row", ]),
-  Cell   = unname(accuracy["cell", ])
+
+short_sources <- c(
+  Areas = "DEN%d_dom",
+  DM    = "DM_%d_dom",
+  FL    = "FL_%d_dom",
+  dropoff    = "dropoff_%d",
+  Cases = "case_%d_dom"
 )
-acc_df$source <- reorder(acc_df$source, acc_df$Row)
-#acc_df$source <- factor(acc_df$source, levels = acc_df$source)
-ggplot(acc_df, aes(x = source)) +
-  geom_col(aes(y = Row, fill = "Row accuracy"), width = 0.6) +
-  geom_errorbar(aes(ymin = Cell, ymax = Cell, colour = "Cell accuracy"),
+
+# filter to fewer sources
+sm_acc_df <- acc_df %>% 
+  filter(source %in% names(short_sources))
+
+sm_acc_df$label <- reorder(sm_acc_df$label, sm_acc_df$Row)
+
+ggplot(sm_acc_df, aes(x = label)) +
+  geom_col(aes(y = Row, fill = "Year"), width = 0.6) +
+  geom_errorbar(aes(ymin = Cell, ymax = Cell, colour = "Serotype"),
               width = 0.5, linewidth = 1) +
-  geom_errorbar(aes(ymin = Row, ymax = Row, colour = "Row accuracy"),
+  geom_errorbar(aes(ymin = Row, ymax = Row, colour = "Year"),
               width = 0.7, linewidth = 1) +
   geom_text(aes(y = Row, label = sprintf("%.1f%%", Row)),
             vjust = 1.8) +
   geom_text(aes(y = Cell, label = sprintf("%.1f%%", Cell)),
             vjust = 1.8) +
-  scale_colour_manual(values = c("Row accuracy" = "steelblue", "Cell accuracy" = "grey80")) +
-  scale_fill_manual(values = c("Row accuracy" = scales::alpha("steelblue", 0.5))) +
+  scale_colour_manual(values = c("Year" = "steelblue", "Serotype" = "grey80")) +
+  scale_fill_manual(values = c("Year" = scales::alpha("steelblue", 0.5))) +
   scale_y_continuous(limits = c(0, 100), breaks = seq(0, 100, 25)) +
   labs(title = "% Accuracy Predicting Dominant Serotype",
        x = NULL, y = "Accuracy (%)", fill = NULL, colour = NULL) +
-  theme_minimal() +
-  theme(panel.grid = element_blank()) +
-  theme(legend.position = "top")
+  theme_clean + 
+  theme(
+    legend.position = "top",
+    )
 
+ggsave("../Visualization/Plots/modelAccuracy.png", width = 14, height = 6, dpi= 600, bg="white",)
 ```
 
 ```{r echo=FALSE}
+ev <- d[which(rowSums(d[, case_cols]) > 0), ]
+case_prop <- as.matrix(ev[, case_cols]) / rowSums(ev[, case_cols])
+ev$bin <- seq_len(nrow(ev))
+ord <- order(max.col(case_prop, ties.method = "first"), -apply(case_prop, 1, max))
+ev$bin <- factor(ev$bin, levels = ev$bin[ord])
+
+ev
 
 long <- do.call(rbind, lapply(names(sources), function(s) {
   model_dom <- unlist(d[sprintf(sources[[s]], 1:4)], use.names = FALSE)
@@ -721,7 +956,14 @@ long <- do.call(rbind, lapply(names(sources), function(s) {
              agree    = as.logical(model_dom) == as.logical(case_dom))
 }))
 
-long$source <- factor(long$source, levels = names(sources))
+short_sources <- c(
+  Areas = "DEN%d_dom",
+  DM    = "DM_%d_dom",
+  FL    = "FL_%d_dom",
+  dropoff    = "dropoff_%d"
+)
+
+long$source <- factor(long$source, levels = names(short_sources))
 
 
 ### --- Plot Dominant Serotypes --- ###
@@ -739,10 +981,12 @@ ggplot(long, aes(bin, factor(serotype, levels = 4:1),
                                 "FALSE" = "Incorrect"),
                      name = NULL) +
   guides(alpha = guide_legend(override.aes = list(fill = "grey55"))) +
-  labs(x = "Bin", y = "Serotype") +
-  theme_minimal() +
+  labs(x = "Bin", y = "Serotype", title = "Accuracy of Estimated Dominance") +
+  theme_clean +
   theme(axis.text.x = element_blank(), axis.ticks.x = element_blank(),
-        panel.grid = element_blank())
+  )
+
+ggsave("../Visualization/Plots/modeledDominance.png", width = 14, height = 6, dpi= 600, bg="white")
 ```
 
 ### Cross Validation
@@ -791,8 +1035,7 @@ fit_one <- function(split, model) {
     dirichletMultinomial(train) 
     fit <- DM 
   } else if (model =="FL"){
-    fractionalLogistic(train) 
-    fit <- FL
+    fit <- fractionalLogistic$train(train) 
   }
   # Testing Data
   test  <<- assessment(split)
@@ -836,12 +1079,29 @@ monteCarlo <- function(df, group, model, prop = 4/5, times = 1000){
   
   res$plots <- list()
   
+  t <- "Fractional Log. MCCV - " 
+  
   # plot the distribution of error across resamples
-  res$plots$rmse_hist <- ggplot(mc_df, aes(rmse)) + geom_histogram()
+  res$plots$rmse_hist <- ggplot(mc_df, aes(rmse)) + geom_histogram(fill=cs$blue) + theme_clean +
+    labs(
+      title = paste0(t, "RMSE"),
+      y="Frequency",
+      x="Root Mean Sqare Error"
+      )
   
-  res$plots$mae_hist <- ggplot(mc_df, aes(mae)) + geom_histogram()
+  res$plots$mae_hist <- ggplot(mc_df, aes(mae)) + geom_histogram(fill=cs$blue) +  theme_clean +
+    labs(
+      title = paste0(t, "MAE"),
+      y="Frequency",
+      x="Mean Absolute Errorr"
+      )
   
-  res$plots$rsq_hist <- ggplot(mc_df, aes(rsq)) + geom_histogram()
+  res$plots$rsq_hist <- ggplot(mc_df, aes(rsq)) + geom_histogram(fill=cs$blue) + theme_clean +
+     labs(
+       title = paste0(t, "RSq"),
+       y="Frequency",
+       x="R-Squared"
+       )
   
   
   return(res)
@@ -853,13 +1113,9 @@ monteCarlo <- function(df, group, model, prop = 4/5, times = 1000){
 Performing MCCV and grouping by country shows us that our model certainly 
 Our truthed target data has a Standard Deviation  of .25, and our model has an Root Mean Square Error of .23 and sd of .04, we can say there is a pretty standard error of .
 ```{r}
-
+d <- case_bin
 
 mc_country <- monteCarlo(d, country, "FL", .8, 1000)
-mc_country$summary
-mc_country$plots$rmse_hist
-mc_country$plots$mae_hist
-mc_country$plots$rsq_hist
 
 paste0("Case Data Simpon's Dominance Standard Deviation:", sd(d$case_D) )
 
@@ -871,6 +1127,14 @@ knitr::kable(
   caption = "Monte-Carlo Cross Validation Results - Country Groups"
 )
 
+mc_country$plots$rmse_hist
+ggsave("../Visualization/Plots/flMccvRmse.png", width = 10, height = 6, dpi= 600, bg="white", plot=p)
+mc_country$plots$mae_hist
+ggsave("../Visualization/Plots/flMccvMae.png", width = 10, height = 6, dpi= 600, bg="white", plot=p)
+mc_country$plots$rsq_hist
+ggsave("../Visualization/Plots/flMccvRsq.png", width = 10, height = 6, dpi= 600, bg="white", plot=p)
+
+
 ```
 
 #### Region
@@ -878,11 +1142,6 @@ Performing MCCV and region
 ```{r}
 
 mc_region <- monteCarlo(d, Region, "FL", .8, 1000)
-
-
-mc_region$plots$rmse_hist
-mc_region$plots$mae_hist
-mc_region$plots$rsq_hist
 
 paste0("Case Data Simpon's Dominance Standard Deviation:", sd(d$case_D) )
 
@@ -894,10 +1153,66 @@ knitr::kable(
   caption = "Monte-Carlo Cross Validation Results - Region Groups"
 )
 
+mc_region$plots$rmse_hist
+mc_region$plots$mae_hist
+mc_region$plots$rsq_hist
+
+
+
 ```
 
 # Results
 
 ```{r}
-bins$country_year 
+#bins$country_year 
+df <- calcSimpsons(bins$country_year, "area", area_cols)
+df <- fractionalLogistic$predict(df, FL)
+df <- dirichletMultinomial$predict(df, DM)
+s <- scale_fill_distiller(
+  palette = "YlGnBu",
+  direction = 1,
+  limits = c(1, 4)
+  #breaks = 1:4
+)
+
+d <- df %>% filter(Region == "Southeast Asia")
+ggplot(d, aes(x=year, y=country, fill=area_I))+
+  geom_tile() + theme_clean + s
+
+ggplot(d, aes(x=year, y=country, fill=FL_I))+
+  geom_tile() + theme_clean + s
+
+ggplot(d, aes(x=year, y=country, fill=DM_I))+
+  geom_tile() + theme_clean + s
+
+
+d <- df %>% filter(Region == "South Asia")
+ggplot(d, aes(x=year, y=country, fill=area_I))+
+  geom_tile() + theme_clean + s
+
+ggplot(d, aes(x=year, y=country, fill=FL_I))+
+  geom_tile() + theme_clean + s
+
+ggplot(d, aes(x=year, y=country, fill=DM_I))+
+  geom_tile() + theme_clean + s
+
+d <- df %>% filter(Region == "Oceania")
+ggplot(d, aes(x=year, y=country, fill=area_I))+
+  geom_tile() + theme_clean + s
+
+ggplot(d, aes(x=year, y=country, fill=FL_I))+
+  geom_tile() + theme_clean + s
+
+ggplot(d, aes(x=year, y=country, fill=DM_I))+
+  geom_tile() + theme_clean + s
+
+d <- df %>% filter(Region == "Tropical Latin America")
+ggplot(d, aes(x=year, y=country, fill=area_I))+
+  geom_tile() + theme_clean + s
+
+ggplot(d, aes(x=year, y=country, fill=FL_I))+
+  geom_tile() + theme_clean + s
+
+ggplot(d, aes(x=year, y=country, fill=DM_I))+
+  geom_tile() + theme_clean + s
 ```
