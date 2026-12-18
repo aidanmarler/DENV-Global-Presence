@@ -182,7 +182,7 @@ p <- plot_map(sf, areas, TRUE) +
   cs$bin_log_skip +
   labs(title = "Presence Reports by country - 1927-2026")
   
-ggsave("../Visualization/Maps/globalPresenceFrequency.png", width = 12, height = 6, dpi= 200, bg="white", plot=p)
+ggsave("../Visualization/Maps/globalPresenceFrequency.png", width = 12, height = 6, dpi= 600, bg="white", plot=p)
 
 print(p)
 
@@ -209,7 +209,7 @@ p <- plot_map(sf, count, TRUE) +
   cs$bin_log_skip +
   labs(title = t)
 
-ggsave("../Visualization/Maps/globalCasesFrequency.png", width = 12, height = 6, dpi= 300, bg="white", plot=p)
+ggsave("../Visualization/Maps/globalCasesFrequency.png", width = 12, height = 6, dpi= 600, bg="white", plot=p)
 
 print(p)
 ```
@@ -391,7 +391,7 @@ p <- plot_map(sf, areas, FALSE) +
   labs(title = t)
 
 p
-ggsave("../Visualization/Maps/brazilPresenceFrequency_AD1.png", width = 12, height = 6, dpi= 300, bg="white", plot=p)
+ggsave("../Visualization/Maps/brazilPresenceFrequency_AD1.png", width = 12, height = 6, dpi= 600, bg="white", plot=p)
 ```
 
 
@@ -459,7 +459,7 @@ p <- plot_map(sf, areas, FALSE) +
   labs(title = t)
 
 p
-ggsave("../Visualization/Maps/saPresenceFrequency_AD1.png", width = 12, height = 6, dpi= 300, bg="white", plot=p)
+ggsave("../Visualization/Maps/saPresenceFrequency_AD1.png", width = 12, height = 6, dpi= 600, bg="white", plot=p)
 
 
 ### Map by country
@@ -473,7 +473,7 @@ p <- plot_map(sf, areas, FALSE) +
   labs(title = t)
 
 p
-ggsave("../Visualization/Maps/saPresenceFrequency_AD0.png", width = 12, height = 6, dpi= 300, bg="white", plot=p)
+ggsave("../Visualization/Maps/saPresenceFrequency_AD0.png", width = 12, height = 6, dpi= 600, bg="white", plot=p)
 
 
 ```
@@ -532,7 +532,7 @@ p <- plot_map(sf, areas, FALSE) +
   cs$bin_log +
   labs(title = t)
 p
-ggsave("../Visualization/Maps/seaPresenceFrequency_AD1.png", width = 12, height = 6, dpi= 300, bg="white", plot=p)
+ggsave("../Visualization/Maps/seaPresenceFrequency_AD1.png", width = 12, height = 6, dpi= 600, bg="white", plot=p)
 
 
 ### Map by country
@@ -545,7 +545,7 @@ p <- plot_map(sf, areas, FALSE) +
   cs$bin_log +
   labs(title = t)
 p
-ggsave("../Visualization/Maps/seaPresenceFrequency_AD0.png", width = 12, height = 6, dpi= 300, bg="white", plot=p)
+ggsave("../Visualization/Maps/seaPresenceFrequency_AD0.png", width = 12, height = 6, dpi= 600, bg="white", plot=p)
 
 ```
 
@@ -666,13 +666,13 @@ titles <- c(
   case_I = "Serotyped Cases",
   area_I = "Spatial Presence",
 
-  FL_I   = "Fractional Logistic (model)",
-    DM_I   = "Dirichlet Multinomial (model)"
+  FL_I   = "Fractional Logistic (Predicted Dominance)",
+    DM_I   = "Dirichlet Multinomial (Predicted Case Proportions)"
 )
 
 colors <- c(
-  case_I = "steelblue",
-  area_I = "darkred",
+  case_I = cs$blue,
+  area_I = cs$red,
   FL_I   = "grey50",
   DM_I   = "grey50"
 )
