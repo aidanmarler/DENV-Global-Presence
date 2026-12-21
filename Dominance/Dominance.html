@@ -375,9 +375,6 @@ and calculating Spatial Dominance</p>
 df &lt;- binIncidence(incidence_df, config)
 df &lt;- calcDominanceHeuristics(df)
 
-
-library(&quot;ggplot2&quot;)
-
 # Load each, tag with ISO, combine
 maps_sf &lt;- Map(function(iso) {
     gadm(iso, 

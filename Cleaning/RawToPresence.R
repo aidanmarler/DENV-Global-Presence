@@ -1,6 +1,3 @@
-# library(dplyr) 
-
-
 # Make name matching tolerant of case, whitespace and accents
 normName <- function(x) {
   tolower(trimws(iconv(as.character(x), from = "UTF-8", to = "ASCII//TRANSLIT")))

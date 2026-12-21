@@ -7,9 +7,12 @@ source("../Cleaning/SerotypedCases.R")
 source("../Dominance/Heuristics.R")
 source("../Dominance/colorscale.R")
 
-geodata_path("user_data_dir")
 
 setup <- function(){
+  
+  set.seed(123)
+  geodata_path("user_data_dir")
+
   # Now load and process the raw data into presence data
   raw_2013 <- pullOld("../Data/DENV_oc_Bhatt.csv")
   raw_2026 <- pullNew("../Data/DENV_2026.csv")
@@ -52,6 +55,7 @@ setup <- function(){
   #     with full location, loc_key,  and admin codes.
   case_df <<- raw_df %>% filter(cases > 0)
   case_df <<- gp_clean$collectCountryNames(case_df)
+  case_df <<- getRegionByISO(case_df)
   case_df <<- gp_clean$calcLocationKeys(case_df, 5)
   if (pullAdminData) case_df <<- gp_clean$applyAdminCodes(case_df, locations)
   

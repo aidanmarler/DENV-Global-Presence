@@ -27,7 +27,7 @@ Notes from meetings.
 #### Today
 
 2.  T1 - Plot timeline of case reports.
-4.  T2 - Add 3 heuristics to the Analysis section
+3.  T2 - Add 3 heuristics to the Analysis section
     -   Plot their distributions (hist)
     -   Plot their accuracy (heatmap)
 
@@ -74,11 +74,16 @@ Notes from meetings.
 ### Required Dataset changes
 
 1.  **Presence Dataset - study_id -** We need a deterministic row id for source study. I suggest **DOI**, so long as every source 100% has a DOI.
+
 2.  **Presence Dataset - presence_id -** We need a different id for presence data row (\*\*[DOI]\_001?\*\*). This id will let us link serotype presence, time, and location, with any other dataset (denominator dataset). *(we need this need this. Without it, we cannot really use the denominator data fully)*
+
 3.  **Denominator Dataset - presence_id -** add "presence_id" (link to presence dataset row)
+
 4.  **Denominator Dataset - countries + regions -** we want more country and regional level data as it is easier to test our methods. Smaller scale means fewer datapoints fit in it, larger scale means more datapoints.
-5.  **-**  
-------------------------------------------------------------------------
+
+5.  
+
+    ## **-**
 
 ## Thought Process
 
@@ -159,15 +164,19 @@ Count as dominant if at least 2 of the above heuristics count it as dominant.
 
 ```{r include=FALSE}
 source("../Help/SetupDeno.R")
+source("../Visualization/Theme.R")
+source("../Visualization/Plotting.R")
 source("../Visualization/Mapping.R")
-```
 
+```
 
 Serotype Presence dataset, combined Janey and Shaila.
 
 
+## Global
+
 ```{r echo=FALSE}
-library(RColorBrewer)
+
 # map the world, highlight by number of case reports per country
 # Load each, tag with ISO, combine
 
@@ -178,19 +187,15 @@ t <- paste0("Presence Reports by country - ",
 
 sf <- get_map_sf(bins$country_allTime)
 
-p <- plot_map(sf, areas, TRUE) +
+plot_map(sf, areas, TRUE) +
   cs$bin_log_skip +
   labs(title = "Presence Reports by country - 1927-2026")
   
-ggsave("../Visualization/Maps/globalPresenceFrequency.png", width = 12, height = 6, dpi= 600, bg="white", plot=p)
-
-print(p)
+ggsave("../Visualization/Maps/globalPresenceFrequency.png", width = 12, height = 6, dpi= 600, bg="white")
 
 ```
 
-
 Subset with serotyped case counts
-
 
 ```{r echo=FALSE}
 # map the world, highlight by number of case reports per country
@@ -205,13 +210,12 @@ t <- paste0("Serotyped Case Counts Reports, by country - ",
 
 sf <- get_map_sf(case_report_count)
 
-p <- plot_map(sf, count, TRUE) +
+plot_map(sf, count, TRUE) +
   cs$bin_log_skip +
   labs(title = t)
 
-ggsave("../Visualization/Maps/globalCasesFrequency.png", width = 12, height = 6, dpi= 600, bg="white", plot=p)
+ggsave("../Visualization/Maps/globalCasesFrequency.png", width = 12, height = 6, dpi= 600, bg="white")
 
-print(p)
 ```
 
 Breakdown of number of reports by area
@@ -271,6 +275,17 @@ print(p)
 
 
 
+```
+
+```{r echo=FALSE}
+t <- labs( title = 
+          paste0("All Serotyped Case Reports - ", 
+          min(case_df$Start_Year), "-", 
+          max(case_df$End_Year)))
+  
+plot_reports(case_df, cases, sf) + t
+    
+ggsave("../Visualization/Maps/globalCasesPie.png", width = 10, height = 6, dpi= 800, bg="white")
 ```
 
 Cases Serotyped, per report
@@ -345,7 +360,8 @@ Serotype Cases over time
 ```
 
 ## Regions
-### Brazil 
+
+### Brazil
 
 ```{r echo=FALSE}
 preserveCols = c("iso", "country", "Region", "SuperRegion")
@@ -375,9 +391,7 @@ bins$brazilAD1_y <- binPresence(brazil_df, config)
 
 ```
 
-
-Maps of the
-
+#### Presence Maps
 
 ```{r echo=FALSE}
 ### Mapping ###
@@ -394,7 +408,7 @@ p
 ggsave("../Visualization/Maps/brazilPresenceFrequency_AD1.png", width = 12, height = 6, dpi= 600, bg="white", plot=p)
 ```
 
-
+#### Presence Timelines
 ```{r echo=FALSE}
 
 df <- bins$brazil_y
@@ -403,20 +417,42 @@ serotypeHeatmap(df, "Brazil Serotype Prevalence", "% of Reports", areas, FALSE)
 ggsave("../Visualization/Plots/brazilPrevalence.png", width = 12, height = 6, dpi= 600, bg="white")
 serotypeHeatmap(df, "Brazil Serotype Proportion", "% of Serotypes", positives, FALSE)
 
-serotypeTimeline(df, "Brazil Serotype Frequency", "Frequency", 1, FALSE)
+serotypeTimeline(df, "Brazil Serotype Frequency", "Frequency", "area", 1, FALSE)
 ggsave("../Visualization/Plots/brazilFrequency.png", width = 12, height = 6, dpi= 600, bg="white")
-serotypeTimeline(df, "Brazil Serotype Prevalence", "% of Reports", areas, FALSE)
-serotypeTimeline(df, "Brazil Serotype Proportion", "% of Serotypes", positives, FALSE)
+serotypeTimeline(df, "Brazil Serotype Prevalence", "% of Reports", "line", areas, FALSE)
+serotypeTimeline(df, "Brazil Serotype Proportion", "% of Serotypes", "area", positives, FALSE)
 ggsave("../Visualization/Plots/brazilProporion.png", width = 12, height = 6, dpi= 600, bg="white")
 
-```
+df <- bins$brazil_y %>% filter(year>=1995, year<=2023)
+serotypeHeatmap(df, "Brazil Serotype Frequency", "Frequency")
+serotypeHeatmap(df, "Brazil Serotype Prevalence", "% of Reports", areas, FALSE)
+ggsave("../Visualization/Plots/brazilPrevalence90.png", width = 12, height = 6, dpi= 600, bg="white")
+serotypeHeatmap(df, "Brazil Serotype Proportion", "% of Serotypes", positives, FALSE)
 
+serotypeTimeline(df, "Brazil Serotype Frequency", "Frequency", "area", 1, FALSE)
+ggsave("../Visualization/Plots/brazilFrequency90.png", width = 12, height = 6, dpi= 600, bg="white")
+serotypeTimeline(df, "Brazil Serotype Prevalence", "% of Reports", "line", areas, FALSE)
+serotypeTimeline(df, "Brazil Serotype Proportion", "% of Serotypes", "area", positives, FALSE)
+ggsave("../Visualization/Plots/brazilProporion90a.png", width = 12, height = 6, dpi= 600, bg="white")
+
+```
+#### Cases
 ```{r echo=FALSE}
 
+brazil_cases <- case_df %>% filter(iso == "BRA")
+
+t <- labs(title = 
+           paste0("Brazil Serotyped Case Reports - ", 
+                  min(brazil_cases$Start_Year), "-", 
+                  max(brazil_cases$End_Year)))
+
+plot_reports(brazil_cases, cases, sf, list(size=c(1,3), breaks = c(2005,2011,2012,2021))) + t
+    
+ggsave("../Visualization/Maps/brazilCasesPie.png", width = 12, height = 6, dpi= 800, bg="white")
 ```
 
-
 ### South Asia
+
 ```{r echo=FALSE}
 ### process data ### 
 preserveCols = c("iso", "country", "Region", "SuperRegion")
@@ -444,8 +480,7 @@ config <- list(spaceCol = "AD1", binAllTime = TRUE, preserveCols = preserveCols)
 bins$SAAD1_at <- binPresence(SA_df, config)
 
 ```
-
-
+#### Presence Maps
 ```{r echo=FALSE}
 
 ### Map ##
@@ -478,6 +513,7 @@ ggsave("../Visualization/Maps/saPresenceFrequency_AD0.png", width = 12, height =
 
 ```
 
+#### Presence Timelines
 ```{r echo=FALSE}
 df <- bins$SA_y
 serotypeHeatmap(df, "South Asia Serotype Count", "Frequency")
@@ -485,14 +521,44 @@ serotypeHeatmap(df, "South Asia Serotype Prevalence", "% of Reports", areas, FAL
 ggsave("../Visualization/Plots/saPrevalence.png", width = 12, height = 6, dpi= 600, bg="white")
 serotypeHeatmap(df, "South Asia Serotype Proportion", "% of Serotypes", positives, FALSE)
 
-serotypeTimeline(df, "South Asia Serotype Frequency", "Frequency", 1, FALSE)
+serotypeTimeline(df, "South Asia Serotype Frequency", "Frequency", "area", 1, FALSE)
 ggsave("../Visualization/Plots/saFrequency.png", width = 12, height = 6, dpi= 600, bg="white")
-serotypeTimeline(df, "South Asia Serotype Prevalence", "% of Reports", areas, FALSE)
-serotypeTimeline(df, "South Asia Serotype Proportion", "% of Serotypes", positives, FALSE)
+serotypeTimeline(df, "South Asia Serotype Prevalence", "% of Reports", "line", areas, FALSE)
+serotypeTimeline(df, "South Asia Serotype Proportion", "% of Serotypes", "area", positives, FALSE)
 ggsave("../Visualization/Plots/saProportion.png", width = 12, height = 6, dpi= 600, bg="white")
+
+df <- bins$SA_y %>% filter(year>=2000, year<=2023)
+serotypeHeatmap(df, "South Asia Serotype Count", "Frequency")
+serotypeHeatmap(df, "South Asia Serotype Prevalence", "% of Reports", areas, FALSE)
+ggsave("../Visualization/Plots/saPrevalence90.png", width = 12, height = 6, dpi= 600, bg="white")
+serotypeHeatmap(df, "South Asia Serotype Proportion", "% of Serotypes", positives, FALSE)
+
+serotypeTimeline(df, "South Asia Serotype Frequency", "Frequency", "area", 1, FALSE)
+ggsave("../Visualization/Plots/saFrequency90.png", width = 12, height = 6, dpi= 600, bg="white")
+serotypeTimeline(df, "South Asia Serotype Prevalence", "% of Reports", "line", areas, FALSE)
+serotypeTimeline(df, "South Asia Serotype Proportion", "% of Serotypes", "area", positives, FALSE)
+ggsave("../Visualization/Plots/saProportion90.png", width = 12, height = 6, dpi= 600, bg="white")
+```
+
+#### Cases
+```{r echo=FALSE}
+### Pie Charts ###
+sa_cases <- case_df %>% filter(Region == "South Asia")
+
+t <- labs(title = 
+           paste0("South Asia Serotyped Case Reports - ", 
+                  min(sa_cases$Start_Year), "-", 
+                  max(sa_cases$End_Year)))
+
+plot_reports(sa_cases, cases, sf, list(size=c(.5,1.5))) + t
+ggsave("../Visualization/Maps/saCasesPie_all.png", width = 12, height = 8, dpi= 800, bg="white")
+
+plot_reports(sa_cases, cases, sf, list(size=c(.7,3), breaks = c(2008,2012,2016,2020,2024))) + t
+ggsave("../Visualization/Maps/saCasesPie.png", width = 12, height = 5, dpi= 800, bg="white")
 ```
 
 ### South East Asia
+
 ```{r echo=FALSE}
 preserveCols = c("iso", "country", "Region", "SuperRegion")
 SEA_df <- presence_df %>% filter(Region == "Southeast Asia")
@@ -520,7 +586,7 @@ bins$SEAAD1_at <- binPresence(SEA_df, config)
 
 ```
 
-
+#### Presence Maps
 ```{r echo=FALSE}
 ### Map by province
 sf <- get_map_sf(bins$SEAAD1_at, AD=1)
@@ -528,11 +594,12 @@ t <- paste0("Southeast Asia: Presence Reports, by province - ",
             min(SEA_df$year, na.rm = TRUE), 
             "-", 
             max(SEA_df$year, na.rm = TRUE))
-p <- plot_map(sf, areas, FALSE) +
+
+plot_map(sf, areas) +
   cs$bin_log +
   labs(title = t)
-p
-ggsave("../Visualization/Maps/seaPresenceFrequency_AD1.png", width = 12, height = 6, dpi= 600, bg="white", plot=p)
+
+ggsave("../Visualization/Maps/seaPresenceFrequency_AD1.png", width = 12, height = 6, dpi= 600, bg="white")
 
 
 ### Map by country
@@ -541,14 +608,14 @@ t <- paste0("Southeast Asia: Presence Reports, by country - ",
             min(SEA_df$year, na.rm = TRUE), 
             "-", 
             max(SEA_df$year, na.rm = TRUE))
-p <- plot_map(sf, areas, FALSE) +
-  cs$bin_log +
+plot_map(sf, areas, FALSE) +
+  cs$cont_log +
   labs(title = t)
-p
-ggsave("../Visualization/Maps/seaPresenceFrequency_AD0.png", width = 12, height = 6, dpi= 600, bg="white", plot=p)
+
+ggsave("../Visualization/Maps/seaPresenceFrequency_AD0.png", width = 12, height = 6, dpi= 600, bg="white")
 
 ```
-
+#### Presence Timelines
 ```{r echo=FALSE}
 df <- bins$SEA_y
 serotypeHeatmap(df, "Southeast Asia Serotype Count", "Frequency")
@@ -556,11 +623,42 @@ serotypeHeatmap(df, "Southeast Asia Serotype Prevalence", "% of Reports", areas,
 ggsave("../Visualization/Plots/seaPrevalence.png", width = 12, height = 6, dpi= 600, bg="white")
 serotypeHeatmap(df, "Southeast Asia Serotype Proportion", "% of Serotypes", positives, FALSE)
 
-serotypeTimeline(df, "Southeast Asia Serotype Frequency", "Frequency", 1, FALSE)
+serotypeTimeline(df, "Southeast Asia Serotype Frequency", "Frequency", "area", 1, FALSE)
 ggsave("../Visualization/Plots/seaFrequency.png", width = 12, height = 6, dpi= 600, bg="white")
-serotypeTimeline(df, "Southeast Asia Serotype Prevalence", "% of Reports", areas, FALSE)
-serotypeTimeline(df, "Southeast Asia Serotype Proportion", "% of Serotypes", positives, FALSE)
+serotypeTimeline(df, "Southeast Asia Serotype Prevalence", "% of Reports", "line", areas, FALSE)
+serotypeTimeline(df, "Southeast Asia Serotype Proportion", "% of Serotypes", "area", positives, FALSE)
 ggsave("../Visualization/Plots/seaProportione.png", width = 12, height = 6, dpi= 600, bg="white")
+
+df <- bins$SEA_y %>% filter(year>=1995, year<=2020)
+serotypeHeatmap(df, "Southeast Asia Serotype Count", "Frequency")
+serotypeHeatmap(df, "Southeast Asia Serotype Prevalence", "% of Reports", areas, FALSE)
+ggsave("../Visualization/Plots/seaPrevalence90.png", width = 12, height = 6, dpi= 600, bg="white")
+serotypeHeatmap(df, "Southeast Asia Serotype Proportion", "% of Serotypes", positives, FALSE)
+
+serotypeTimeline(df, "Southeast Asia Serotype Frequency", "Frequency", "area", 1, FALSE)
+ggsave("../Visualization/Plots/seaFrequency90.png", width = 12, height = 6, dpi= 600, bg="white")
+serotypeTimeline(df, "Southeast Asia Serotype Prevalence", "% of Reports", "line", areas, FALSE)
+serotypeTimeline(df, "Southeast Asia Serotype Proportion", "% of Serotypes", "area", positives, FALSE)
+ggsave("../Visualization/Plots/seaProportione90.png", width = 12, height = 6, dpi= 600, bg="white")
+                            
+```
+
+#### Cases
+```{r echo=FALSE}
+### Pie Charts ###
+
+cases_sub <- case_df %>% filter(Region == "Southeast Asia")
+
+t <- labs(title = 
+           paste0("Southeast Asia Serotyped Case Reports - ", 
+                  min(cases_sub$Start_Year), "-", 
+                  max(cases_sub$End_Year)))
+
+plot_reports(cases_sub, cases, sf, list(size=c(.5,1.5))) + t
+ggsave("../Visualization/Maps/seaCasesPie_all.png", width = 12, height = 8, dpi= 800, bg="white")
+
+plot_reports(cases_sub, cases, sf, list(size=c(1,3), breaks = c(2008,2012,2016,2020,2024))) + t
+ggsave("../Visualization/Maps/seaCasesPie.png", width = 12, height = 5, dpi= 800, bg="white")
 ```
 
 # Modelling Predicted Proportions
@@ -657,11 +755,9 @@ summary(FL)  # standard errors and dispersion
 
 # Analysis
 
-## Description
+## Predicted Co-Dominants
 
 ```{r echo=FALSE}
-library(ggplot2)
-
 titles <- c(
   case_I = "Serotyped Cases",
   area_I = "Spatial Presence",
@@ -766,6 +862,7 @@ ggsave("../Visualization/Plots/modellingCoDominants.png", width = 14, height = 6
 Okay, now that we have the Dirichlet-Multinomial predicted serotype case proportions we need to see how useful this was.
 
 To start lets just see how often it was correct with - % of time serotype correctly typed as "dominant" - average distance between k calculated from areas, cases, and DM
+
 ```{r echo=FALSE}
 
 
@@ -991,40 +1088,20 @@ ggsave("../Visualization/Plots/modeledDominance.png", width = 14, height = 6, dp
 
 ### Cross Validation
 
+samples \<- group_mc_cv(d, group = iso, prop = .8, times = 5)
 
-samples <- group_mc_cv(d, group = iso, prop = .8, times = 5)
+split1 \<- samples\$splits[[1]]
 
-split1 <- samples$splits[[1]]
+fit_one \<- function(split) { \# Training Data train \<\<- analysis(split) fractionalLogistic(train) \# stores fit as FL globally train_FL \<\<- FL \# Testing Data test \<\<- assessment(split) fractionalLogistic(test) \# stores fit as FL globally test_FL \<\<- FL
 
-fit_one <- function(split) {
-  # Training Data
-  train <<- analysis(split)
-  fractionalLogistic(train) # stores fit as FL globally 
-  train_FL <<- FL
-  # Testing Data
-  test  <<- assessment(split)
-  fractionalLogistic(test) # stores fit as FL globally
-  test_FL <<- FL
-  
-  # Predict test from training model
-  pred <<- predict(train_FL, newdata = test, type = "response")
-  p <- pmin(pmax(pred, 1e-6), 1 - 1e-6)
-  
-  tibble(
-    rmse    = sqrt(mean((test$case_D - pred)^2)),
-    mae     = mean(abs(test$case_D - pred)),
-    rsq     = cor(test$case_D, pred)^2
-  )
-}
+\# Predict test from training model pred \<\<- predict(train_FL, newdata = test, type = "response") p \<- pmin(pmax(pred, 1e-6), 1 - 1e-6)
 
-mc_df <- samples |>
-  mutate(metrics = purrr::map(splits, fit_one)) |>
-  tidyr::unnest(metrics)
+tibble( rmse = sqrt(mean((test$case_D - pred)^2)),
+    mae     = mean(abs(test$case_D - pred)), rsq = cor(test\$case_D, pred)\^2 ) }
 
+mc_df \<- samples \|\> mutate(metrics = purrr::map(splits, fit_one)) \|\> tidyr::unnest(metrics)
 
 ```{r echo=FALSE}
-library(rsample)
-set.seed(123)
 
 
 
@@ -1110,8 +1187,9 @@ monteCarlo <- function(df, group, model, prop = 4/5, times = 1000){
 ```
 
 #### Country
-Performing MCCV and grouping by country shows us that our model certainly 
-Our truthed target data has a Standard Deviation  of .25, and our model has an Root Mean Square Error of .23 and sd of .04, we can say there is a pretty standard error of .
+
+Performing MCCV and grouping by country shows us that our model certainly Our truthed target data has a Standard Deviation of .25, and our model has an Root Mean Square Error of .23 and sd of .04, we can say there is a pretty standard error of .
+
 ```{r}
 d <- case_bin
 
@@ -1138,7 +1216,9 @@ ggsave("../Visualization/Plots/flMccvRsq.png", width = 10, height = 6, dpi= 600,
 ```
 
 #### Region
+
 Performing MCCV and region
+
 ```{r}
 
 mc_region <- monteCarlo(d, Region, "FL", .8, 1000)

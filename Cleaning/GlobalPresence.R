@@ -2,15 +2,6 @@
 # each given time, space, and attribute will be classified
 # as present or not.
 
-# library(dplyr)
-# library(tidyr)
-# library(purrr)
-# library(sf)
-# library(rnaturalearth)
-# library(countrycode)
-# library(maps)
-# library(terra)
-# library(geodata)
 gp_clean <- list() # store methods
 
 

@@ -2,8 +2,6 @@
 # then, for each year and each area, let's pull out:
 # serotype 1, serotype 2, serotype 3, serotype 4, and total events
 
-#library(dplyr)
-
 # Core function: bin presence into a df
 binPresence <- function(df, config = list()){
   ### - Configuration - ###

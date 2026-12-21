@@ -3,7 +3,6 @@ regions <- read.csv(file="../Data/regions.csv")
 regions_super <- read.csv(file="../Data/regions_super.csv")
 
 # 2: get region's standardized country name
-library(countrycode)
 regions <- regions %>% 
   mutate(
     CountryName = countrycode(

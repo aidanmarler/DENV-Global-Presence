@@ -1,7 +1,5 @@
 ### -- Models -- ###
 
-library(MGLM)
-
 # Dirichlet Multinomial
 
 dirichletMultinomial <- list()
