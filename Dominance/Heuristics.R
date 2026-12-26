@@ -359,5 +359,24 @@ dominance$cumulative <- function(df, cuttoff = 0.75, label = "cumulative", attri
   return(df)
 } 
 
+# Note: Not done yet, to put favorite for a given set of heuristics
+dominance$favorite <- function(df, heuristics, label = "fav"){}
+
+# For getting out single column
+dominance$condense <- function(df, cols, label = "dominant"){
+  ids <- gsub("\\D", "", cols)   # "dropoff_1" -> "1"
+  
+  verdict <- function(x) {
+    hits <- ids[which(x)]
+    
+    if (length(hits) == 0) "non-dominant"
+    else if (length(hits) >= 3) "co-circulation"
+    else paste(hits, collapse = "")
+  }
+  
+  df %>%
+    mutate("{label}" := unname(apply(pick(all_of(cols)), 1, verdict)))
+}
+
 #test <- data.frame(areas = 3, DEN1 = 1, DEN2 = 1, DEN3 = 3, DEN4 = 4)
 #dominance$dropoff(test)

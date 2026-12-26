@@ -1,126 +1,25 @@
 ---
-title: "Predicting Dominant Serotypes from DENV Serotype Presence Data"
-output: html_document
+title: "DENV Serotype Presence: Inferring Co-Dominant Serotypes"
+output: 
+  html_document: 
+    toc: true
+    toc_depth: 4
+    fig_width: 12
+    fig_height: 6
+    results: 'asis'
+    echo: false
 ---
+
+```{r include=FALSE}
+source("../Help/SetupAnalysis.R")
+```
+
 
 # About
 
 ## Summary
 
-We have a dataset that reports published DENV Serotype Presence. Each row provides start and end years, a location from country to exact point (through Admin Levels 1 2 and 3), and which of the four DENV serotypes were observed at all that year. We also have a subset of these reports with case data attached. This project has consisted of processing that raw paper-level data to a usable Presence Dataset. We can then count these presence reports in different level bins in order to do statistics on them: we can sum them into a chunks of years or areas to see the frequency and ratio of each serotype reported in that chunk. We call these chunks of data "bins". Binned data can be used to explore serotype spatial frequencies and proportions, but they do not at all necessarily refelct on the ground proportions of case data. If that relationship exists, and we deduce it, that would allow use to infer *serotyped case proportions* from *spatio-temporal serotype presence* data. If we know serotyped case proportions, we can infer *dominant serotypes* (Kikvidze & Ohsawa, 2002).
-
-### Results
-There seems to be a correlation between serotype presence and serotyped cases; however, we cannot really infer anything until these analyses are re-ran using actual data. Cleaning the presence data will also provide better results. At the basic level, we can see change in presence frequency in Brazil that suggests a shifting of dominance while in South and Southeast Asia there is more obviously co-circulation.
-
-### Process
-
-1.  **(SP) Serotype Presence Data:** We have serotype presence data (SP) for where and when each serotype was reported, but no denominator other than number of years and areas.
-2.  **(DS) We want dominant serotypes:** We want to the co-dominant serotypes for our areas and years.
-3.  **(\~#DS) Get Co-Dominant Count:** One can deduce the number of co-dominant serotypes from the relative abundances of each serotype, as taken from sampled data (Kikvidze & Ohsawa, 2002)
-4.  **(#DS) one can infer the co-dominant serotypes from the number of co-dominant serotypes** (this is bolded because it is what we need to work on: should we simply round K&0's "A"? We have done that, but it is problematic. It would be great if we find a paper that applies a funny method to adjust it, otherwise we can do that.)
-5.  **Comparison Data:** We can get "ground truth-ed" co-dominant serotypes by using serotyped case counts (denominator data: sample to get relative abundances of serotypes)
-6.  **Dominance Heuristics:** There are many different methods/heuristics we can use to predict actual co-dominant serotypes from SP data.
-7.  **Validation:** We can measure the effectiveness of these heuristics using Monte-Carlo Cross Validation.
-8.  **Periodization:** From the best-performing dominance heuristic, we can identify periods of dominance for all time, and store it as a dataset to infer and understand serotype behavior over space and time. (Thomas's *Events Dataset*)
-
-### Going Forward
-
-this is a set of things we have not yet done, but should do.
-
-1.  **Use Real Case Data.** This is obvious, but so so important. *Nothing can be done without it.*
-2.  **Find or Create Method to better infer Dominant Serotypes from Simpson's Recipocal D.** Simpson's gives us the number of effective serotypes, but when transferred to the data it is obviously off. If we can create, or find, a method of pulling the exact Dominant species that may not exactly align with Simpson's Reciprocal D, that would be ideal. *This would make our dominant estimate ***better*** *at all steps, from case data to presence data to predicted dominants.*
-3.  **Monte-Carlo Cross Validate Dirichlet Multinomial.** Because of limited time, I did not run this. It is possible this reveals important ability or lack of ability to predict serotyped case proportions from serotype presence data. *This would justify our use of DM*.
-4.  **Monte-Carlo Group Analysis.** I was super curious how the grouping affected the results, as it is possible that certain countries, regions, or years are either super important, or greatly differ from the average affect. *This may suggest different patterns in circulation, or otherwise help us understand how regions differ in data quality.*
-5.  **Heuristics Deep-Dive**
-    1.  **Heuristics Comparison.** I would be so curious to plot each heuristic's % Accuracy as it's cutoff changes; we may see they are all equally effective or that one we created really is better than the others.
-    2.  **Heuristics Tuning.** Then from this, it would be great if they were automatically tuned to their most accurate value.
-    3.  **Heuristics Cross Validation.** Run the MCCV with the heuristics to determine if there are any notable differences between them.
-    4.  **'Highly-Rated' Heuristic.** Create a heuristic that chooses the most chosen heuristic from a set of other heuristics. (Say, if 2/3 other heuristics say serotype 2 is dominant, set as dominant.)
-    5.  **Paper.** At this point, a paper could be written on the different heuristics, their effectiveness, and suggesting a specific one to use for DENV Presence Data.
-
-------------------------------------------------------------------------
-
-## Datasets Used
-
-### Spacial Presence Data
-
-Behind the scenes, we are loading all the functions we need for analysis, along with loading and processing the data. It is converted from raw reports into presence data, and from presence is binned into time\|space chunks. These bins can then be subject to out Serotype Dominance heuristics.
-
-Before, we were treating rows as if they were "reports" or "events". In actuality, they are localities: a set place in a set year where each serotype either was or was not reported.
-
-For our analyses, this means that we cannot assume that any number of 'events' can be in a place in a year, we must accept that the granularity with which data was reported at, spatially, sets the number of observations we get. In theory, if 100 reports reported serotype 1, but they all did it just over "Alberta", we would get 1 row for Alberta (Admin Level 1).
-
-### Serotyped Cases / Denominator Dataset
-
-We are pulling data. Rows with exracted serotyped case counts from arbo-tracker. These have not yet been cleaned, so there is every chance for the data to be incorrect and that we are often using data that we should not.
-
-We have enough cleaning to do to have a non-negligable effect, and one we expect to be generally positive.
-
-In denominators.csv, there are \### rows, it is filtered to 230, and then only 224 of those are included in these models. That means that cleaned data would increase this, but also we will likely have to filter out rows that should not be there. Possibly ones where they only test 1, or something else.
-
-Note in the original denominator data we have 6 more bins not used in this model, meaning
-
-------------------------------------------------------------------------
-
-## Predicting Dominant Serotypes
-
-### Heuristics
-
-We use a series of heuristics to infer **Dominant Serotypes** from **Serotype Presence data**. These are 
-
-#### Simpson's Dominant Serotype
-Pulling on 
-
-#### Rounded Inverse Dominance (RID)
-
-Round 1/D to the nearest integer, and pull that number most-frequent serotypes.
-
-#### Adjusted Inverse Dominance (AID)
-
-Adjust 1/D to the nearest common-sense integer, and pull that number most-frequent serotypes.
-
-#### Ratio
-
-Ratio of Serotypes. Count as dominant if 50% of serotypes reported are that serotype.
-
-#### Prevalence
-
-Prevalence in Reports. Count as dominant if 50% of 'cells' reported that serotype.
-
-#### Dropoff
-
-Count the most frequent one as dominant. For each subsequent serotype, consider it dominant if it is at least 50% as common as the one before it.
-
-#### Heuristic Heuristic
-
-Count as dominant if at least 2 of the above heuristics count it as dominant.
-
-
-### Simpson's Dominance
-
-**Simpson's Dominance (D)** refers to the % chance of pulling the same serotype two times in a row (with replacement). It ranges from .25-1.0 (given 4 serotypes)
-
-**Simpson's Inverse Dominance (1/D)** then becomes the effective number of serotypes, as 1/(1/4) becomes 4 and 1/1 is 1. So if all four serotypes are in equal abundance, we get a 1/D of **4**, if there is just 1 serotype present, we get a 1/D of **1**.
-
-**Adjusted Inverse Dominance (AID)** is our rounded integer to represent the number of effective serotypes we are calculating. Inverse Dominance routinely predicts a weird "effective serotypes" where a human would see 3 clear serotypes, the number might put it at 2 or 4. Currently our only step is rounding but we need to expand on this.
-
-------------------------------------------------------------------------
-
-# Description of Data
-
-```{r include=FALSE}
-source("../Help/SetupDeno.R")
-source("../Visualization/Theme.R")
-source("../Visualization/Plotting.R")
-source("../Visualization/Mapping.R")
-```
-
-Serotype Presence dataset, combined Janey and Shaila.
-
-
-## Global
-
-```{r echo=FALSE}
+```{r openingFig, echo=FALSE, fig.width=12, fig.height=6}
 
 # map the world, highlight by number of case reports per country
 # Load each, tag with ISO, combine
@@ -140,15 +39,63 @@ ggsave("../Visualization/Maps/globalPresenceFrequency.png", width = 12, height =
 
 ```
 
-Subset with serotyped case counts
+We have a dataset that reports published DENV Serotype Presence. Each row provides start and end years, a location from country to exact point (through Admin Levels 1 2 and 3), and which of the four DENV serotypes were observed at all that year. We also have a subset of these reports with case data attached. This project has consisted of processing that raw paper-level data to a usable Presence Dataset. We can then count these presence reports in different level bins in order to do statistics on them: we can sum them into a chunks of years or areas to see the frequency and ratio of each serotype reported in that chunk. We call these chunks of data "bins". Binned data can be used to explore serotype spatial frequencies and proportions, but they do not at all necessarily refelct on the ground proportions of case data. If that relationship exists, and we deduce it, that would allow use to infer *serotyped case proportions* from *spatio-temporal serotype presence* data. If we know serotyped case proportions, we can infer *dominant serotypes* (Kikvidze & Ohsawa, 2002).
 
-```{r echo=FALSE}
+```{r echo=FALSE, fig.width=12, fig.height=4}
+df <- bins$allSpace
+
+serotypeTimeline(df, "Global Serotype Frequency", "Frequency", "line", 1, FALSE)
+ggsave("../Visualization/Plots/GlobalFrequency.png", width = 12, height = 4, dpi= 600, bg="white")
+serotypeHeatmap(df, "Global Serotype Frequency", "Frequency")
+ggsave("../Visualization/Plots/GlobalFrequencyHeatmap.png", width = 12, height = 4, dpi= 600, bg="white")
+
+df <- bins$allSpace %>% filter(year>=1960)
+
+#serotypeTimeline(df, "Global Serotype Frequency - 1960 - 2025", "Frequency", "line", 1, FALSE)
+#ggsave("../Visualization/Plots/GlobalFrequency60.png", width = 12, height = 4, dpi= 600, bg="white")
+serotypeTimeline(df, "Global Serotype Prevalence - 1960 - 2025", "% of Reports", "line", areas, FALSE)
+serotypeTimeline(df, "Global Serotype Proportion - 1960 - 2025", "% of Serotypes", "area", positives, FALSE)
+ggsave("../Visualization/Plots/GlobalProporion60.png", width = 12, height = 4, dpi= 600, bg="white")
+serotypeHeatmap(df, "Global Serotype Prevalence - 1960 - 2025", "% of Reports", areas, FALSE)
+ggsave("../Visualization/Plots/GlobalPrevalence60.png", width = 12, height = 4, dpi= 600, bg="white")
+
+```
+### Results
+
+There seems to be a correlation between serotype presence and serotyped cases; however, we cannot really infer anything until these analyses are re-ran using actual data. Cleaning the presence data will also provide better results. At the basic level, we can see change in presence frequency in Brazil that suggests a shifting of dominance while in South and Southeast Asia there is more obviously co-circulation.
+
+### Process
+
+1.  **(SP) Serotype Presence Data:** We have serotype presence data (SP) for where and when each serotype was reported, but no denominator other than number of years and areas.
+2.  **(DS) We want dominant serotypes:** We want to the co-dominant serotypes for our areas and years.
+3.  **(\~#DS) Get Co-Dominant Count:** One can deduce the number of co-dominant serotypes from the relative abundances of each serotype, as taken from sampled data (Kikvidze & Ohsawa, 2002)
+4.  **(#DS) one can infer the co-dominant serotypes from the number of co-dominant serotypes** (this is bolded because it is what we need to work on: should we simply round K&0's "A"? We have done that, but it is problematic. It would be great if we find a paper that applies a funny method to adjust it, otherwise we can do that.)
+5.  **Comparison Data:** We can get "ground truth-ed" co-dominant serotypes by using serotyped case counts (denominator data: sample to get relative abundances of serotypes)
+6.  **Dominance Heuristics:** There are many different methods/heuristics we can use to predict actual co-dominant serotypes from SP data.
+7.  **Validation:** We can measure the effectiveness of these heuristics using Monte-Carlo Cross Validation.
+8.  **Periodization:** From the best-performing dominance heuristic, we can identify periods of dominance for all time, and store it as a dataset to infer and understand serotype behavior over space and time. (Thomas's *Events Dataset*)
+
+------------------------------------------------------------------------
+
+## Datasets Used
+
+### Spacial Presence Data
+
+Behind the scenes, we are loading all the functions we need for analysis, along with loading and processing the data. It is converted from raw reports into presence data, and from presence is binned into time\|space chunks. These bins can then be subject to out Serotype Dominance heuristics.
+
+Before, we were treating rows as if they were "reports" or "events". In actuality, they are localities: a set place in a set year where each serotype either was or was not reported.
+
+For our analyses, this means that we cannot assume that any number of 'events' can be in a place in a year, we must accept that the granularity with which data was reported at, spatially, sets the number of observations we get. In theory, if 100 reports reported serotype 1, but they all did it just over "Alberta", we would get 1 row for Alberta (Admin Level 1).
+
+### Serotyped Cases / Denominator Dataset
+
+```{r caseWorldMap, echo=FALSE, fig.width=12, fig.height=6}
 # map the world, highlight by number of case reports per country
 # Load each, tag with ISO, combine
 case_report_count <- raw_deno %>%
   count(iso, name = "count")
 
-t <- paste0("Serotyped Case Counts Reports, by country - ", 
+t <- paste0("Serotyped Case Counts Reports, by Country - ", 
             min(raw_deno$Start_Year, na.rm = TRUE), 
             "-", 
             max(raw_deno$End_Year, na.rm = TRUE))
@@ -163,15 +110,19 @@ ggsave("../Visualization/Maps/globalCasesFrequency.png", width = 12, height = 6,
 
 ```
 
-Breakdown of number of reports by area
+We are pulling data. Rows with exracted serotyped case counts from arbo-tracker. These have not yet been cleaned, so there is every chance for the data to be incorrect and that we are often using data that we should not.
 
-```{r echo=FALSE}
+We have enough cleaning to do to have a non-negligable effect, and one we expect to be generally positive.
+
+In denominators.csv, there are \### rows, it is filtered to 230, and then only 164 of those are included in these models. That means that cleaned data would increase this, but also we will likely have to filter out rows that should not be there. Possibly ones where they only test 1, or something else.
+
+```{r echo=FALSE, fig.width=8, fig.height=8}
 # Super Region
 case_report_count <- raw_deno %>%
   count(SuperRegion, name = "count") %>%
   arrange(desc(count))
 
-p <- ggplot(case_report_count, aes(x = count, y = reorder(SuperRegion, count), fill = SuperRegion)) +
+ggplot(case_report_count, aes(x = count, y = reorder(SuperRegion, count), fill = SuperRegion)) +
   scale_fill_brewer(palette = "Dark2") +
   geom_col() +
   geom_text(aes(label = count), hjust = -0.2, size = 3) +
@@ -181,15 +132,16 @@ p <- ggplot(case_report_count, aes(x = count, y = reorder(SuperRegion, count), f
   theme(panel.grid.major.x = element_line(color = "grey90", linewidth = 0.3),
         legend.position = "none")
 
-print(p)
+```
 
+```{r echo=FALSE, fig.width=8, fig.height=10}
 
 # Region
 case_report_count <- raw_deno %>%
   count(Region, SuperRegion, name = "count") %>%
   arrange(desc(count))
 
-p <- ggplot(case_report_count, aes(x = count, y = reorder(Region, count), fill = SuperRegion)) +
+ggplot(case_report_count, aes(x = count, y = reorder(Region, count), fill = SuperRegion)) +
   scale_fill_brewer(palette = "Dark2") +
   geom_col() +
   geom_text(aes(label = count), hjust = -0.2, size = 3) +
@@ -199,14 +151,15 @@ p <- ggplot(case_report_count, aes(x = count, y = reorder(Region, count), fill =
   theme(panel.grid.major.x = element_line(color = "grey90", linewidth = 0.3),
         legend.position = "none")
 
-print(p)
+```
 
+```{r echo=FALSE, fig.width=8, fig.height=14}
 # Country
 case_report_count <- raw_deno %>%
   count(country, Region, SuperRegion, name = "count") %>%
   arrange(desc(count))
 
-p <- ggplot(case_report_count, aes(x = count, y = reorder(country, count), fill = SuperRegion)) +
+ggplot(case_report_count, aes(x = count, y = reorder(country, count), fill = SuperRegion)) +
   geom_col() +
   geom_text(aes(label = count), hjust = -0.2, size = 3) +
   scale_x_continuous(expand = expansion(mult = c(0, 0.1))) +
@@ -216,29 +169,20 @@ p <- ggplot(case_report_count, aes(x = count, y = reorder(country, count), fill 
         legend.position = "none") +
   scale_fill_brewer(palette = "Dark2")
 
-print(p)
-
-
-
 ```
 
-```{r echo=FALSE}
+```{r echo=FALSE, fig.width=12, fig.height=6}
 t <- labs( title = 
           paste0("All Serotyped Case Reports - ", 
           min(case_df$Start_Year), "-", 
           max(case_df$End_Year)))
   
-plot_reports(case_df, cases, sf) + t
+plot_reports(case_df, cases, sf, list(size=c(1.5,10))) + t
     
 ggsave("../Visualization/Maps/globalCasesPie.png", width = 10, height = 6, dpi= 800, bg="white")
 ```
 
-Cases Serotyped, per report
-
-```{r echo=FALSE}
-
-print(summary(raw_deno$cases))
-
+``` {r echo=FALSE, fig.width=12, fig.height=6}
 
 ranked <- raw_deno %>%
   filter(cases > 0) %>%
@@ -283,32 +227,70 @@ p <- ggplot(ranked, aes(x = cases)) +
 print(p)
 
 ggsave("../Visualization/Plots/casesPerReport.png", width = 12, height = 6, dpi= 600, bg="white", plot=p)
+
+print(summary(raw_deno$cases))
 ```
 
-Serotype Presences over time
+------------------------------------------------------------------------
 
-```{r echo=FALSE}
-# plot case reports on timeline
-count <- bins$country_year %>%
-  count(year, name = "count") %>%
-  arrange(desc(year))
-#count
+## Predicting Dominant Serotypes
 
-# plot #
-```
+In order to predict **Dominant Serotypes** from **Serotype Presence data** serotypes, we use serotyped cases as a source to get True Dominant Serotypes. Using these as a baseline, we try to predict dominant serotypes for any given time and place. 
 
-Serotype Cases over time
+### Models 
+  
+We use two statistical models to correlate our presence data to case data.
 
-```{r echo=FALSE}
-# plot case reports on timeline
+#### Fractional Logistic
 
-```
+The Fractional Logistic regression is simply a logistic regression specialized to accept and predict values between 0 and 1
 
-## Regions
+### Heuristics
 
-### Brazil
+We use a series of heuristics to infer Dominant Serotypes from Serotype Presence data. While a cutoff of 25% or 50% may be discussed here, they can all be set to any number. Given that we cannot say we know the relationship between presence data and serotype case data, we cannot suggest any cutoff without evidence.
 
-```{r echo=FALSE}
+#### Used
+
+**Rounded Inverse Dominance (RID) :** Round Simpson's Reciprocal Dominance (1/D) to the nearest integer, and pull that number most-frequent serotypes.  *(Kikvidze & Ohsawa, 2002)*.
+
+**Comargo :** Using Comargo et al., we set a serotype as dominant when it appears more than 1/n times. For us this would be 25%. She suggests setting it to whatever ratio you want. In effect, this is the same as our Ratio Heuristic, and so replaces it. *(Comargo et al.)*
+
+**Cumulative :** Set a threshold of say 75% and count the minimum serotypes it takes to get greater than or equal to that threshold. If the final ones tie, count them both as dominant. *(Also cite-able.)*
+
+**Prevalence :** Set a threshold between 0 and 1 and count a serotype as dominant if it is present in that ratio in a bin. This leaves it possible for none to be dominant species, which differs from Kikvidze, but maybe would actually suggest our bin is "wrong"; that we should see this bin as a group of smaller groups rather than one community/circulation. *We developed this one.*
+
+**Dropoff :** Set a threshold between 0 and 1. Automatically count the most frequent one as dominant. For each subsequent serotype, ordered by dominance, consider it dominant if it is at least the threshold (say 50%) as common as the one before it. The point of this is to catch funny cutoffs. *We developed this one. *
+
+
+
+#### Unused 
+
+**Highly Rated :** This one is not implemented, but I like the idea of choosing a set of 3 or 4 different heuristics (say Fractional Logistic RID, Dirichlet Multinomial RID, and Dropoff, and then choose the one as accurate that appears there 2/3 times.)
+
+**Adjusted Inverse Dominance (AID)**
+
+This one is also not implemented, but I rounding Simpson's Inverse (Reciprocal) Dominance is not perfectly effecive. Given we determine 'true' dominant serotypes using RID, replacing RID with AID would make all of our calcualtions better, if we can determine a good method for doing so.
+
+### Simpson's Dominance
+
+We pull on simpson's dominance, so here are some definitions for what different values refer to.
+
+**Simpson's Dominance (D)** refers to the % chance of pulling the same serotype two times in a row (with replacement). It ranges from .25-1.0 (given 4 serotypes)
+
+**Simpson's Inverse Dominance (1/D)** then becomes the effective number of serotypes, as 1/(1/4) becomes 4 and 1/1 is 1. So if all four serotypes are in equal abundance, we get a 1/D of **4**, if there is just 1 serotype present, we get a 1/D of **1**.
+
+**Adjusted Inverse Dominance (AID)** is our rounded integer to represent the number of effective serotypes we are calculating. Inverse Dominance routinely predicts a weird "effective serotypes" where a human would see 3 clear serotypes, the number might put it at 2 or 4. Currently our only step is rounding it would be nice to expand on this.
+
+------------------------------------------------------------------------
+
+# Regions
+
+This section is concerned with the visual descritption of data in various regions in the world. 
+The figures shown can be easily generated for any area, large or small. 
+
+## Brazil
+
+``` {r brazilConfig, echo=FALSE, fig.width=12, fig.height=6}
 preserveCols = c("iso", "country", "Region", "SuperRegion")
 brazil_df <- presence_df %>% filter(iso == "BRA")
 
@@ -336,53 +318,55 @@ bins$brazilAD1_y <- binPresence(brazil_df, config)
 
 ```
 
-#### Presence Maps
-
-```{r echo=FALSE}
+``` {r echo=FALSE, fig.width=12, fig.height=6}
 ### Mapping ###
 sf <- get_map_sf(bins$brazilAD1_at, AD=1)
 t <- paste0("Brazil: Presence Reports, by province - ", 
             min(brazil_df$year, na.rm = TRUE), 
             "-", 
             max(brazil_df$year, na.rm = TRUE))
-p <- plot_map(sf, areas, FALSE) +
+plot_map(sf, areas, FALSE) +
   cs$bin_log +
   labs(title = t)
 
-p
-ggsave("../Visualization/Maps/brazilPresenceFrequency_AD1.png", width = 12, height = 6, dpi= 600, bg="white", plot=p)
+ggsave("../Visualization/Maps/brazilPresenceFrequency_AD1.png", width = 12, height = 6, dpi= 600, bg="white")
+
+summary(bins$brazilAD1_at$year)
 ```
 
-#### Presence Timelines
-```{r echo=FALSE}
+### Presence Over Time
+
+``` {r echo=FALSE, fig.width=12, fig.height=4}
 
 df <- bins$brazil_y
-serotypeHeatmap(df, "Brazil Serotype Frequency", "Frequency")
-serotypeHeatmap(df, "Brazil Serotype Prevalence", "% of Reports", areas, FALSE)
-ggsave("../Visualization/Plots/brazilPrevalence.png", width = 12, height = 6, dpi= 600, bg="white")
-serotypeHeatmap(df, "Brazil Serotype Proportion", "% of Serotypes", positives, FALSE)
+# serotypeHeatmap(df, "Brazil Serotype Frequency", "Frequency")
+# serotypeHeatmap(df, "Brazil Serotype Prevalence", "% of Reports", areas, FALSE)
+# ggsave("../Visualization/Plots/brazilPrevalence.png", width = 12, height = 6, dpi= 600, bg="white")
+# serotypeHeatmap(df, "Brazil Serotype Proportion", "% of Serotypes", positives, FALSE)
 
-serotypeTimeline(df, "Brazil Serotype Frequency", "Frequency", "area", 1, FALSE)
-ggsave("../Visualization/Plots/brazilFrequency.png", width = 12, height = 6, dpi= 600, bg="white")
-serotypeTimeline(df, "Brazil Serotype Prevalence", "% of Reports", "line", areas, FALSE)
-serotypeTimeline(df, "Brazil Serotype Proportion", "% of Serotypes", "area", positives, FALSE)
-ggsave("../Visualization/Plots/brazilProporion.png", width = 12, height = 6, dpi= 600, bg="white")
+serotypeTimeline(df, "Brazil Serotype Frequency - All time", "Frequency", "area", 1, FALSE)
+# ggsave("../Visualization/Plots/brazilFrequency.png", width = 12, height = 6, dpi= 600, bg="white")
+# serotypeTimeline(df, "Brazil Serotype Prevalence", "% of Reports", "line", areas, FALSE)
+# serotypeTimeline(df, "Brazil Serotype Proportion", "% of Serotypes", "area", positives, FALSE)
+# ggsave("../Visualization/Plots/brazilProporion.png", width = 12, height = 6, dpi= 600, bg="white")
 
 df <- bins$brazil_y %>% filter(year>=1995, year<=2023)
-serotypeHeatmap(df, "Brazil Serotype Frequency", "Frequency")
-serotypeHeatmap(df, "Brazil Serotype Prevalence", "% of Reports", areas, FALSE)
-ggsave("../Visualization/Plots/brazilPrevalence90.png", width = 12, height = 6, dpi= 600, bg="white")
-serotypeHeatmap(df, "Brazil Serotype Proportion", "% of Serotypes", positives, FALSE)
+#serotypeHeatmap(df, "Brazil Serotype Frequency", "Frequency")
+serotypeHeatmap(df, "Brazil Serotype Prevalence - 1995 - 2023", "% of Reports", areas, FALSE)
+ggsave("../Visualization/Plots/brazilPrevalence90.png", width = 12, height = 4, dpi= 600, bg="white")
+#serotypeHeatmap(df, "Brazil Serotype Proportion", "% of Serotypes", positives, FALSE)
 
-serotypeTimeline(df, "Brazil Serotype Frequency", "Frequency", "area", 1, FALSE)
-ggsave("../Visualization/Plots/brazilFrequency90.png", width = 12, height = 6, dpi= 600, bg="white")
-serotypeTimeline(df, "Brazil Serotype Prevalence", "% of Reports", "line", areas, FALSE)
-serotypeTimeline(df, "Brazil Serotype Proportion", "% of Serotypes", "area", positives, FALSE)
-ggsave("../Visualization/Plots/brazilProporion90a.png", width = 12, height = 6, dpi= 600, bg="white")
+serotypeTimeline(df, "Brazil Serotype Frequency - 1995 - 2023", "Frequency", "area", 1, FALSE)
+ggsave("../Visualization/Plots/brazilFrequency90.png", width = 12, height = 4, dpi= 600, bg="white")
+serotypeTimeline(df, "Brazil Serotype Prevalence - 1995 - 2023", "% of Reports", "line", areas, FALSE)
+serotypeTimeline(df, "Brazil Serotype Proportion - 1995 - 2023", "% of Serotypes", "area", positives, FALSE)
+ggsave("../Visualization/Plots/brazilProporion90a.png", width = 12, height = 4, dpi= 600, bg="white")
 
 ```
-#### Cases
-```{r echo=FALSE}
+
+### Cases
+
+``` {r echo=FALSE, fig.width=12, fig.height=8}
 
 brazil_cases <- case_df %>% filter(iso == "BRA")
 
@@ -391,14 +375,19 @@ t <- labs(title =
                   min(brazil_cases$Start_Year), "-", 
                   max(brazil_cases$End_Year)))
 
+plot_reports(brazil_cases, cases, sf, list(size=c(.5,2.5))) + t
+ggsave("../Visualization/Maps/brazilCasesPie_all.png", width = 12, height = 8, dpi= 800, bg="white")
+```
+
+``` {r echo=FALSE, fig.width=12, fig.height=6}
+t <- labs(title = "Brazil Serotyped Case Reports")
 plot_reports(brazil_cases, cases, sf, list(size=c(1,3), breaks = c(2005,2011,2012,2021))) + t
-    
 ggsave("../Visualization/Maps/brazilCasesPie.png", width = 12, height = 6, dpi= 800, bg="white")
 ```
 
-### South Asia
+## South Asia
 
-```{r echo=FALSE}
+``` {r saConfig, echo=FALSE, fig.width=12, fig.height=6}
 ### process data ### 
 preserveCols = c("iso", "country", "Region", "SuperRegion")
 SA_df <- presence_df %>% filter(Region == "South Asia")
@@ -425,8 +414,10 @@ config <- list(spaceCol = "AD1", binAllTime = TRUE, preserveCols = preserveCols)
 bins$SAAD1_at <- binPresence(SA_df, config)
 
 ```
-#### Presence Maps
-```{r echo=FALSE}
+
+### Presence Maps
+
+``` {r echo=FALSE, fig.width=12, fig.height=6}
 
 ### Map ##
 sf <- get_map_sf(bins$SAAD1_at, AD=1)
@@ -434,59 +425,60 @@ t <- paste0("South Asia: Presence Reports, by province - ",
             min(SA_df$year, na.rm = TRUE), 
             "-", 
             max(SA_df$year, na.rm = TRUE))
-p <- plot_map(sf, areas, FALSE) +
+plot_map(sf, areas, FALSE) +
   cs$bin_log +
   labs(title = t)
 
-p
-ggsave("../Visualization/Maps/saPresenceFrequency_AD1.png", width = 12, height = 6, dpi= 600, bg="white", plot=p)
+ggsave("../Visualization/Maps/saPresenceFrequency_AD1.png", width = 12, height = 6, dpi= 600, bg="white")
 
 
-### Map by country
-sf <- get_map_sf(bins$SAAD1_at, AD=0)
-t <- paste0("South Asia: Presence Reports, by country - ", 
-            min(SA_df$year, na.rm = TRUE), 
-            "-", 
-            max(SA_df$year, na.rm = TRUE))
-p <- plot_map(sf, areas, FALSE) +
-  cs$bin_log +
-  labs(title = t)
-
-p
-ggsave("../Visualization/Maps/saPresenceFrequency_AD0.png", width = 12, height = 6, dpi= 600, bg="white", plot=p)
+# ### Map by country
+# sf <- get_map_sf(bins$SAAD1_at, AD=0)
+# t <- paste0("South Asia: Presence Reports, by country - ", 
+#             min(SA_df$year, na.rm = TRUE), 
+#             "-", 
+#             max(SA_df$year, na.rm = TRUE))
+# p <- plot_map(sf, areas, FALSE) +
+#   cs$bin_log +
+#   labs(title = t)
+# 
+# p
+# ggsave("../Visualization/Maps/saPresenceFrequency_AD0.png", width = 12, height = 6, dpi= 600, bg="white", plot=p)
 
 
 ```
 
-#### Presence Timelines
-```{r echo=FALSE}
-df <- bins$SA_y
-serotypeHeatmap(df, "South Asia Serotype Count", "Frequency")
-serotypeHeatmap(df, "South Asia Serotype Prevalence", "% of Reports", areas, FALSE)
-ggsave("../Visualization/Plots/saPrevalence.png", width = 12, height = 6, dpi= 600, bg="white")
-serotypeHeatmap(df, "South Asia Serotype Proportion", "% of Serotypes", positives, FALSE)
+### Presence Timelines
 
+``` {r echo=FALSE, fig.width=12, fig.height=4}
+df <- bins$SA_y
+# serotypeHeatmap(df, "South Asia Serotype Count", "Frequency")
+# serotypeHeatmap(df, "South Asia Serotype Prevalence", "% of Reports", areas, FALSE)
+# ggsave("../Visualization/Plots/saPrevalence.png", width = 12, height = 6, dpi= 600, bg="white")
+# serotypeHeatmap(df, "South Asia Serotype Proportion", "% of Serotypes", positives, FALSE)
+ 
 serotypeTimeline(df, "South Asia Serotype Frequency", "Frequency", "area", 1, FALSE)
-ggsave("../Visualization/Plots/saFrequency.png", width = 12, height = 6, dpi= 600, bg="white")
-serotypeTimeline(df, "South Asia Serotype Prevalence", "% of Reports", "line", areas, FALSE)
-serotypeTimeline(df, "South Asia Serotype Proportion", "% of Serotypes", "area", positives, FALSE)
-ggsave("../Visualization/Plots/saProportion.png", width = 12, height = 6, dpi= 600, bg="white")
+ggsave("../Visualization/Plots/saFrequency.png", width = 12, height = 4, dpi= 600, bg="white")
+# serotypeTimeline(df, "South Asia Serotype Prevalence", "% of Reports", "line", areas, FALSE)
+# serotypeTimeline(df, "South Asia Serotype Proportion", "% of Serotypes", "area", positives, FALSE)
+# ggsave("../Visualization/Plots/saProportion.png", width = 12, height = 6, dpi= 600, bg="white")
 
 df <- bins$SA_y %>% filter(year>=2000, year<=2023)
-serotypeHeatmap(df, "South Asia Serotype Count", "Frequency")
+#serotypeHeatmap(df, "South Asia Serotype Count", "Frequency")
 serotypeHeatmap(df, "South Asia Serotype Prevalence", "% of Reports", areas, FALSE)
-ggsave("../Visualization/Plots/saPrevalence90.png", width = 12, height = 6, dpi= 600, bg="white")
-serotypeHeatmap(df, "South Asia Serotype Proportion", "% of Serotypes", positives, FALSE)
+ggsave("../Visualization/Plots/saPrevalence90.png", width = 12, height = 4, dpi= 600, bg="white")
+#serotypeHeatmap(df, "South Asia Serotype Proportion", "% of Serotypes", positives, FALSE)
 
 serotypeTimeline(df, "South Asia Serotype Frequency", "Frequency", "area", 1, FALSE)
-ggsave("../Visualization/Plots/saFrequency90.png", width = 12, height = 6, dpi= 600, bg="white")
+ggsave("../Visualization/Plots/saFrequency90.png", width = 12, height = 4, dpi= 600, bg="white")
 serotypeTimeline(df, "South Asia Serotype Prevalence", "% of Reports", "line", areas, FALSE)
 serotypeTimeline(df, "South Asia Serotype Proportion", "% of Serotypes", "area", positives, FALSE)
-ggsave("../Visualization/Plots/saProportion90.png", width = 12, height = 6, dpi= 600, bg="white")
+ggsave("../Visualization/Plots/saProportion90.png", width = 12, height = 4, dpi= 600, bg="white")
 ```
 
-#### Cases
-```{r echo=FALSE}
+### Cases
+
+``` {r echo=FALSE, fig.width=12, fig.height=8}
 ### Pie Charts ###
 sa_cases <- case_df %>% filter(Region == "South Asia")
 
@@ -495,16 +487,20 @@ t <- labs(title =
                   min(sa_cases$Start_Year), "-", 
                   max(sa_cases$End_Year)))
 
-plot_reports(sa_cases, cases, sf, list(size=c(.5,1.5))) + t
+plot_reports(sa_cases, cases, sf, list(size=c(.5,2.5))) + t
 ggsave("../Visualization/Maps/saCasesPie_all.png", width = 12, height = 8, dpi= 800, bg="white")
+```
 
+
+``` {r echo=FALSE, fig.width=12, fig.height=5}
+t <- labs(title = "South Asia Serotyped Case Reports")
 plot_reports(sa_cases, cases, sf, list(size=c(.7,3), breaks = c(2008,2012,2016,2020,2024))) + t
 ggsave("../Visualization/Maps/saCasesPie.png", width = 12, height = 5, dpi= 800, bg="white")
 ```
 
-### South East Asia
+## South East Asia
 
-```{r echo=FALSE}
+``` {r echo=FALSE, fig.width=12, fig.height=6}
 preserveCols = c("iso", "country", "Region", "SuperRegion")
 SEA_df <- presence_df %>% filter(Region == "Southeast Asia")
 
@@ -531,20 +527,21 @@ bins$SEAAD1_at <- binPresence(SEA_df, config)
 
 ```
 
-#### Presence Maps
-```{r echo=FALSE}
-### Map by province
-sf <- get_map_sf(bins$SEAAD1_at, AD=1)
-t <- paste0("Southeast Asia: Presence Reports, by province - ", 
-            min(SEA_df$year, na.rm = TRUE), 
-            "-", 
-            max(SEA_df$year, na.rm = TRUE))
+### Presence Maps
 
-plot_map(sf, areas) +
-  cs$bin_log +
-  labs(title = t)
-
-ggsave("../Visualization/Maps/seaPresenceFrequency_AD1.png", width = 12, height = 6, dpi= 600, bg="white")
+``` {r echo=FALSE, fig.width=12, fig.height=6}
+# ### Map by province
+# sf <- get_map_sf(bins$SEAAD1_at, AD=1)
+# t <- paste0("Southeast Asia: Presence Reports, by province - ", 
+#             min(SEA_df$year, na.rm = TRUE), 
+#             "-", 
+#             max(SEA_df$year, na.rm = TRUE))
+# 
+# plot_map(sf, areas) +
+#   cs$bin_log +
+#   labs(title = t)
+# 
+# ggsave("../Visualization/Maps/seaPresenceFrequency_AD1.png", width = 12, height = 6, dpi= 600, bg="white")
 
 
 ### Map by country
@@ -560,36 +557,39 @@ plot_map(sf, areas, FALSE) +
 ggsave("../Visualization/Maps/seaPresenceFrequency_AD0.png", width = 12, height = 6, dpi= 600, bg="white")
 
 ```
-#### Presence Timelines
-```{r echo=FALSE}
+
+### Presence Timelines
+
+``` {r echo=FALSE, fig.width=12, fig.height=4}
 df <- bins$SEA_y
-serotypeHeatmap(df, "Southeast Asia Serotype Count", "Frequency")
-serotypeHeatmap(df, "Southeast Asia Serotype Prevalence", "% of Reports", areas, FALSE)
-ggsave("../Visualization/Plots/seaPrevalence.png", width = 12, height = 6, dpi= 600, bg="white")
-serotypeHeatmap(df, "Southeast Asia Serotype Proportion", "% of Serotypes", positives, FALSE)
+# serotypeHeatmap(df, "Southeast Asia Serotype Count", "Frequency")
+# serotypeHeatmap(df, "Southeast Asia Serotype Prevalence", "% of Reports", areas, FALSE)
+# ggsave("../Visualization/Plots/seaPrevalence.png", width = 12, height = 6, dpi= 600, bg="white")
+# serotypeHeatmap(df, "Southeast Asia Serotype Proportion", "% of Serotypes", positives, FALSE)
 
 serotypeTimeline(df, "Southeast Asia Serotype Frequency", "Frequency", "area", 1, FALSE)
-ggsave("../Visualization/Plots/seaFrequency.png", width = 12, height = 6, dpi= 600, bg="white")
-serotypeTimeline(df, "Southeast Asia Serotype Prevalence", "% of Reports", "line", areas, FALSE)
-serotypeTimeline(df, "Southeast Asia Serotype Proportion", "% of Serotypes", "area", positives, FALSE)
-ggsave("../Visualization/Plots/seaProportione.png", width = 12, height = 6, dpi= 600, bg="white")
+ggsave("../Visualization/Plots/seaFrequency.png", width = 12, height = 4, dpi= 600, bg="white")
+# serotypeTimeline(df, "Southeast Asia Serotype Prevalence", "% of Reports", "line", areas, FALSE)
+# serotypeTimeline(df, "Southeast Asia Serotype Proportion", "% of Serotypes", "area", positives, FALSE)
+# ggsave("../Visualization/Plots/seaProportione.png", width = 12, height = 6, dpi= 600, bg="white")
 
 df <- bins$SEA_y %>% filter(year>=1995, year<=2020)
-serotypeHeatmap(df, "Southeast Asia Serotype Count", "Frequency")
+#serotypeHeatmap(df, "Southeast Asia Serotype Count", "Frequency")
 serotypeHeatmap(df, "Southeast Asia Serotype Prevalence", "% of Reports", areas, FALSE)
-ggsave("../Visualization/Plots/seaPrevalence90.png", width = 12, height = 6, dpi= 600, bg="white")
-serotypeHeatmap(df, "Southeast Asia Serotype Proportion", "% of Serotypes", positives, FALSE)
+ggsave("../Visualization/Plots/seaPrevalence90.png", width = 12, height = 4, dpi= 600, bg="white")
+#serotypeHeatmap(df, "Southeast Asia Serotype Proportion", "% of Serotypes", positives, FALSE)
 
 serotypeTimeline(df, "Southeast Asia Serotype Frequency", "Frequency", "area", 1, FALSE)
-ggsave("../Visualization/Plots/seaFrequency90.png", width = 12, height = 6, dpi= 600, bg="white")
+ggsave("../Visualization/Plots/seaFrequency90.png", width = 12, height = 4, dpi= 600, bg="white")
 serotypeTimeline(df, "Southeast Asia Serotype Prevalence", "% of Reports", "line", areas, FALSE)
 serotypeTimeline(df, "Southeast Asia Serotype Proportion", "% of Serotypes", "area", positives, FALSE)
-ggsave("../Visualization/Plots/seaProportione90.png", width = 12, height = 6, dpi= 600, bg="white")
+ggsave("../Visualization/Plots/seaProportione90.png", width = 12, height = 4, dpi= 600, bg="white")
                             
 ```
 
-#### Cases
-```{r echo=FALSE}
+### Cases
+
+``` {r echo=FALSE, fig.width=12, fig.height=5}
 ### Pie Charts ###
 
 cases_sub <- case_df %>% filter(Region == "Southeast Asia")
@@ -602,6 +602,14 @@ t <- labs(title =
 plot_reports(cases_sub, cases, sf, list(size=c(.5,1.5))) + t
 ggsave("../Visualization/Maps/seaCasesPie_all.png", width = 12, height = 8, dpi= 800, bg="white")
 
+t <- labs(title = "Southeast Asia Serotyped Case Reports")
+plot_reports(cases_sub, cases, sf, list(size=c(1,3), breaks = c(2008,2012,2016,2020,2024))) + t
+ggsave("../Visualization/Maps/seaCasesPie.png", width = 12, height = 5, dpi= 800, bg="white")
+```
+
+```{r echo=FALSE, fig.width=12, fig.height=5}
+### Pie Charts ###
+t <- labs(title = "Southeast Asia Serotyped Case Reports")
 plot_reports(cases_sub, cases, sf, list(size=c(1,3), breaks = c(2008,2012,2016,2020,2024))) + t
 ggsave("../Visualization/Maps/seaCasesPie.png", width = 12, height = 5, dpi= 800, bg="white")
 ```
@@ -625,9 +633,6 @@ case_bin <- calcSimpsons(case_bin, "case", case_cols)
 
 ```
 
-```{r include=FALSE}
-source("../Dominance/Models.R")
-```
 
 ## Dirichlet-Multinomial
 
@@ -638,7 +643,7 @@ case_bin <- dirichletMultinomial$predict(case_bin, DM)
 
 #### Coeffiecients
 
-```{r echo=FALSE}
+``` {r echo=FALSE, fig.width=12, fig.height=6}
 ### --- Print Results --- ###
 
 tab <- cbind(DM@coefficients, DM@SE)[, c(rbind(1:4, 5:8))]
@@ -662,7 +667,7 @@ Every serotype predicts itself within a reasonable standard error. The intercept
 
 #### Wald Test
 
-```{r echo=FALSE}
+``` {r echo=FALSE, fig.width=12, fig.height=6}
 
 wald <- data.frame(
   stat = DM@test[, 1],
@@ -689,7 +694,7 @@ This does not indicate success or accuracy. What determines that is how often it
 
 ## Fractional Logistic
 
-```{r echo=FALSE}
+``` {r echo=FALSE, fig.width=12, fig.height=6}
 
 FL <- fractionalLogistic$train(case_bin)
 case_bin <- fractionalLogistic$predict(case_bin, FL)
@@ -702,7 +707,7 @@ summary(FL)  # standard errors and dispersion
 
 ## Predicted Co-Dominants
 
-```{r echo=FALSE}
+``` {r echo=FALSE, fig.width=12, fig.height=6}
 titles <- c(
   case_I = "Serotyped Cases",
   area_I = "Spatial Presence",
@@ -745,7 +750,17 @@ ggsave("../Visualization/Plots/effectiveSerotypes.png", width = 10, height = 6, 
   
 ```
 
-```{r echo=FALSE}
+
+1. Source Data: Rows with Start and End Year and Location
+    a. Subset has denominator
+2. Generate Presence Data: create a row for EACH YEAR in Source Data
+3. Binned Presence: combine presence for any given bin (country, region...)
+    a. Bin by Denominator Data
+
+
+
+
+``` {r echo=FALSE, fig.width=12, fig.height=6}
 d <- case_bin
 ev <- d[which(rowSums(d[, case_cols]) > 0), ]
 case_prop <- as.matrix(ev[, case_cols]) / rowSums(ev[, case_cols])
@@ -808,7 +823,7 @@ Okay, now that we have the Dirichlet-Multinomial predicted serotype case proport
 
 To start lets just see how often it was correct with - % of time serotype correctly typed as "dominant" - average distance between k calculated from areas, cases, and DM
 
-```{r echo=FALSE}
+``` {r echo=FALSE, fig.width=12, fig.height=6}
 
 
 ### --- Compare Simpson's Dominance --- ###
@@ -902,7 +917,7 @@ labels <- c(
 d <- case_bin
 ```
 
-```{r echo=FALSE}
+``` {r echo=FALSE, fig.width=14, fig.height=6}
 
 ### --- Calculate Prediction Accuracy --- ###
 truth <- as.matrix(d[sprintf(sources[["Cases"]], 1:4)])
@@ -977,14 +992,12 @@ ggplot(sm_acc_df, aes(x = label)) +
 ggsave("../Visualization/Plots/modelAccuracy.png", width = 14, height = 6, dpi= 600, bg="white",)
 ```
 
-```{r echo=FALSE}
+``` {r echo=FALSE, fig.width=14, fig.height=6}
 ev <- d[which(rowSums(d[, case_cols]) > 0), ]
 case_prop <- as.matrix(ev[, case_cols]) / rowSums(ev[, case_cols])
 ev$bin <- seq_len(nrow(ev))
 ord <- order(max.col(case_prop, ties.method = "first"), -apply(case_prop, 1, max))
 ev$bin <- factor(ev$bin, levels = ev$bin[ord])
-
-ev
 
 long <- do.call(rbind, lapply(names(sources), function(s) {
   model_dom <- unlist(d[sprintf(sources[[s]], 1:4)], use.names = FALSE)
@@ -1033,93 +1046,14 @@ ggsave("../Visualization/Plots/modeledDominance.png", width = 14, height = 6, dp
 
 ### Cross Validation
 
-```{r echo=FALSE}
-fit_one <- function(split, model) {
-  # Training Data
-  train <<- analysis(split)
-  if (model == "DM"){
-    dirichletMultinomial(train) 
-    fit <- DM 
-  } else if (model =="FL"){
-    fit <- fractionalLogistic$train(train) 
-  }
-  # Testing Data
-  test  <<- assessment(split)
-  
-  # Predict test from training model
-  pred <<- predict(fit, newdata = test, type = "response")
-  p <- pmin(pmax(pred, 1e-6), 1 - 1e-6)
-  
-  tibble(
-    rmse    = sqrt(mean((test$case_D - pred)^2)),
-    mae     = mean(abs(test$case_D - pred)),
-    rsq     = cor(test$case_D, pred)^2
-  )
-}
-
-
-monteCarlo <- function(df, group, model, prop = 4/5, times = 1000){
-  
-  samples <- group_mc_cv(df, group = {{group}}, prop = prop, times = times)
-  
-  
-  mc_df <- samples %>%
-    mutate(metrics = purrr::map(splits, \(s) fit_one(s, model = model))) %>%
-    tidyr::unnest(metrics)
-  
-  group_tracker <- mc_df 
-  
-  res <- list()
-  
-  res$mc <- mc_df
-  
-  # summary
-  res$summary <- mc_df %>%
-    summarise(across(c(rmse, mae, rsq), list(mean = mean, sd = sd))) %>%
-    pivot_longer(
-      everything(),
-      names_to = c("metric", ".value"),
-      names_sep = "_"
-    ) %>%
-    mutate(metric = toupper(metric))
-  
-  res$plots <- list()
-  
-  t <- "Fractional Log. MCCV - " 
-  
-  # plot the distribution of error across resamples
-  res$plots$rmse_hist <- ggplot(mc_df, aes(rmse)) + geom_histogram(fill=cs$blue) + theme_clean +
-    labs(
-      title = paste0(t, "RMSE"),
-      y="Frequency",
-      x="Root Mean Sqare Error"
-      )
-  
-  res$plots$mae_hist <- ggplot(mc_df, aes(mae)) + geom_histogram(fill=cs$blue) +  theme_clean +
-    labs(
-      title = paste0(t, "MAE"),
-      y="Frequency",
-      x="Mean Absolute Errorr"
-      )
-  
-  res$plots$rsq_hist <- ggplot(mc_df, aes(rsq)) + geom_histogram(fill=cs$blue) + theme_clean +
-     labs(
-       title = paste0(t, "RSq"),
-       y="Frequency",
-       x="R-Squared"
-       )
-  
-  
-  return(res)
-}
-
-```
+We use Monte-Carlo Cross Validation as we don't really have a lot of data. Additionally, we are able to pull out whole groups of rows to test how well the model performs without certain countries, regions, or time periods.
 
 #### Country
 
 Performing MCCV and grouping by country shows us that our model certainly Our truthed target data has a Standard Deviation of .25, and our model has an Root Mean Square Error of .23 and sd of .04, we can say there is a pretty standard error of .
 
-```{r}
+```{r echo=FALSE, fig.width=10, fig.height=6}
+
 d <- case_bin
 
 mc_country <- monteCarlo(d, country, "FL", .8, 1000)
@@ -1148,7 +1082,7 @@ ggsave("../Visualization/Plots/flMccvRsq.png", width = 10, height = 6, dpi= 600,
 
 Performing MCCV and region
 
-```{r}
+```{r echo=FALSE, fig.width=10, fig.height=6}
 
 mc_region <- monteCarlo(d, Region, "FL", .8, 1000)
 
@@ -1172,11 +1106,36 @@ mc_region$plots$rsq_hist
 
 # Results
 
+Now that we have these models, we can try to apply them to any bin, but should stick to ranges that were part of the source case data. Here I am applying it to all country|year bins.
+
+We can see that the Fractional Logistic really did just push everything back. 
 ```{r}
 #bins$country_year 
+
 df <- calcSimpsons(bins$country_year, "area", area_cols)
 df <- fractionalLogistic$predict(df, FL)
 df <- dirichletMultinomial$predict(df, DM)
+df <- dominance$dropoff(df, .84)
+results_AD0_df <- df #%>% filter(areas >= 4)
+
+# Get results for AD1
+config <- list(
+    spaceCol = "AD1", 
+    preserveCols = c("Admin","country","iso", "Region", "SuperRegion") 
+    )
+bins$AD1 <- binPresence(presence_df, config)
+  
+df <- calcSimpsons(bins$AD1, "area", area_cols)
+df <- fractionalLogistic$predict(df, FL)
+df <- dirichletMultinomial$predict(df, DM)
+df <- dominance$dropoff(df, .84)
+results_AD1_df <- df #%>% filter(areas >= 4)
+
+```
+
+```{r}
+# df <- dominance$favorite(df, c("FL_%d_dom", "DM_%d_dom", "dropoff_%d"))
+
 s <- scale_fill_distiller(
   palette = "YlGnBu",
   direction = 1,
@@ -1225,3 +1184,106 @@ ggplot(d, aes(x=year, y=country, fill=FL_I))+
 ggplot(d, aes(x=year, y=country, fill=DM_I))+
   geom_tile() + theme_clean + s
 ```
+
+## Periods
+
+```{r echo=FALSE, fig.width=10, fig.height=6}
+
+# Create dominant plot
+dominant_tile <- function(df, area, cols){
+  ggplot(df, aes(x = year, y = {{area}},
+               fill = {{cols}}, pattern = {{cols}}, pattern_fill = {{cols}})) +
+    geom_tile_pattern(
+      pattern_colour = NA,          
+      pattern_density = 0.5,        
+      pattern_spacing = 0.03,
+      pattern_key_scale_factor = 0.5,
+      show.legend = TRUE            
+    ) +
+    cs$denv_pattern("") +
+    theme_clean
+}
+
+compare_tiles <- function(d, lab, column){
+  p1 <- dominant_tile(d, {{column}}, dominant_FL) + labs(title = paste0(lab, " Fractional Logistic"))
+  p2 <- dominant_tile(d, {{column}}, dominant_DM) + labs(title = paste0(lab, " Dirichlet Multinomial"))
+  p3 <- dominant_tile(d, {{column}}, dominant_dropoff) + labs(title = paste0(lab, " Dropoff Heuristic"))
+  p1+p2+p3+ plot_layout(ncol = 1, guides = "collect")
+}
+
+### AD0 ###
+
+# Condense to 1 dominant column based on Fractional Logistic
+period_df <- dominance$condense(results_AD0_df, sprintf("FL_%d_dom", 1:4), "dominant_FL")
+period_df <- dominance$condense(period_df, sprintf("DM_%d_dom", 1:4), "dominant_DM")
+#period_df <- dominance$condense(period_df, paste0("dropoff_", 1:4), "dominant_dropoff")
+period_df <- dominance$condense(period_df, paste0("dropoff_", 1:4), "dominant_dropoff")
+
+# Condense to 1 dominant column based on Fractional Logistic
+period_df_1 <- dominance$condense(results_AD1_df, sprintf("FL_%d_dom", 1:4), "dominant_FL")
+period_df_1 <- dominance$condense(period_df, sprintf("DM_%d_dom", 1:4), "dominant_DM")
+#period_df <- dominance$condense(period_df, paste0("dropoff_", 1:4), "dominant_dropoff")
+period_df_1 <- dominance$condense(period_df, paste0("dropoff_", 1:4), "dominant_dropoff")
+
+```
+
+```{r echo=FALSE, fig.width=10, fig.height=6}
+#dominant_tile(d, country, dominant_FL) + labs(title = "FL")
+#dominant_tile(d, country, dominant_dropoff) + labs(title = "dropoff")
+d <- period_df
+compare_tiles(d, "Global", country)
+```
+
+```{r echo=FALSE, fig.width=10, fig.height=6}
+d <- period_df %>% filter(country == "Brazil")
+
+compare_tiles(d, "Brazil", country)
+
+dominant_tile(d, country, dominant_FL)+ labs(title = "FL")
+dominant_tile(d, country, dominant_dropoff) + labs(title = "dropoff")
+```
+
+```{r echo=FALSE, fig.width=10, fig.height=6}
+d <- period_df %>% filter(Region == "South Asia")
+dominant_tile(d, country, dominant_FL) + labs(title = "FL")
+dominant_tile(d, country, dominant_dropoff) + labs(title = "dropoff")
+```
+
+```{r echo=FALSE, fig.width=10, fig.height=6}
+d <- period_df %>% filter(Region == "Southeast Asia")
+dominant_tile(d, country, dominant_FL) + labs(title = "FL")
+dominant_tile(d, country, dominant_dropoff) + labs(title = "dropoff")
+
+### AD1 ###
+
+
+d <- period_df %>% filter(country == "Brazil")
+d
+dominant_tile(d, AD1, dominant_FL)+ labs(title = "FL")
+dominant_tile(d, AD1, dominant_DM)+ labs(title = "DM")
+dominant_tile(d, AD1, dominant_dropoff) + labs(title = "dropoff")
+
+```
+
+# Going Forward
+
+Going forward, these are things we should do.
+
+1.  **Use Real Case Data.** This is obvious, but so so important. *Nothing can be done without it.*
+2.  **Find or Create Method to better infer Dominant Serotypes from Simpson's Recipocal D.** Simpson's gives us the number of effective serotypes, but when transferred to the data it is obviously off. If we can create, or find, a method of pulling the exact Dominant species that may not exactly align with Simpson's Reciprocal D, that would be ideal. *This would make our dominant estimate* **better**\* *at all steps, from case data to presence data to predicted dominants.*
+3.  **Monte-Carlo Cross Validate Dirichlet Multinomial.** Because of limited time, I did not run this. It is possible this reveals important ability or lack of ability to predict serotyped case proportions from serotype presence data. *This would justify our use of DM*.
+4.  **Monte-Carlo Group Analysis.** I was super curious how the grouping affected the results, as it is possible that certain countries, regions, or years are either super important, or greatly differ from the average affect. *This may suggest different patterns in circulation, or otherwise help us understand how regions differ in data quality.*
+5.  **Heuristics Deep-Dive**
+    1.  **Heuristics Comparison.** I would be so curious to plot each heuristic's % Accuracy as it's cutoff changes; we may see they are all equally effective or that one we created really is better than the others.
+    2.  **Heuristics Tuning.** Then from this, it would be great if they were automatically tuned to their most accurate value.
+    3.  **Heuristics Cross Validation.** Run the MCCV with the heuristics to determine if there are any notable differences between them.
+    4.  **'Highly-Rated' Heuristic.** Create a heuristic that chooses the most chosen heuristic from a set of other heuristics. (Say, if 2/3 other heuristics say serotype 2 is dominant, set as dominant.)
+    5.  **Heuristic Paper.** At this point, a paper could be written on the different heuristics, their effectiveness, and suggesting a specific one to use for DENV Presence Data.
+6.  **More Models.** Trying this with an ordered beta, or other baysean or deep learning models might be nice. Critically, they need to see that sometimes we need the ol' Fractional Logistic over correction to bring 
+
+
+
+
+
+
+

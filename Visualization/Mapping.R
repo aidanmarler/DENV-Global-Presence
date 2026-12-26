@@ -109,7 +109,7 @@ plot_reports <- function(df, denominator, bg_sf, config = list()){
       data = pie_df[i, ],
       aes(x = lon_j, y = lat_j, r = radius),
       cols = config$cols,
-      color = "grey95", linewidth = 0, alpha = 1
+      color = "grey95", linewidth = 0.2, alpha = 1
     )
   })
   

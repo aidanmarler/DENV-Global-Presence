@@ -72,4 +72,81 @@ fractionalLogistic$predict <- function(df, FL) {
 
 ## Monte-Carlo Cross validation
 
-## An
+fit_one <- function(split, model) {
+  # Training Data
+  train <<- analysis(split)
+  if (model == "DM"){
+    dirichletMultinomial(train) 
+    fit <- DM 
+  } else if (model =="FL"){
+    fit <- fractionalLogistic$train(train) 
+  }
+  # Testing Data
+  test  <<- assessment(split)
+  
+  # Predict test from training model
+  pred <<- predict(fit, newdata = test, type = "response")
+  p <- pmin(pmax(pred, 1e-6), 1 - 1e-6)
+  
+  tibble(
+    rmse    = sqrt(mean((test$case_D - pred)^2)),
+    mae     = mean(abs(test$case_D - pred)),
+    rsq     = cor(test$case_D, pred)^2
+  )
+}
+
+
+monteCarlo <- function(df, group, model, prop = 4/5, times = 1000){
+  
+  samples <- group_mc_cv(df, group = {{group}}, prop = prop, times = times)
+  
+  
+  mc_df <- samples %>%
+    mutate(metrics = purrr::map(splits, \(s) fit_one(s, model = model))) %>%
+    tidyr::unnest(metrics)
+  
+  group_tracker <- mc_df 
+  
+  res <- list()
+  
+  res$mc <- mc_df
+  
+  # summary
+  res$summary <- mc_df %>%
+    summarise(across(c(rmse, mae, rsq), list(mean = mean, sd = sd))) %>%
+    pivot_longer(
+      everything(),
+      names_to = c("metric", ".value"),
+      names_sep = "_"
+    ) %>%
+    mutate(metric = toupper(metric))
+  
+  res$plots <- list()
+  
+  t <- "Fractional Log. MCCV - " 
+  
+  # plot the distribution of error across resamples
+  res$plots$rmse_hist <- ggplot(mc_df, aes(rmse)) + geom_histogram(fill=cs$blue) + theme_clean +
+    labs(
+      title = paste0(t, "RMSE"),
+      y="Frequency",
+      x="Root Mean Sqare Error"
+    )
+  
+  res$plots$mae_hist <- ggplot(mc_df, aes(mae)) + geom_histogram(fill=cs$blue) +  theme_clean +
+    labs(
+      title = paste0(t, "MAE"),
+      y="Frequency",
+      x="Mean Absolute Errorr"
+    )
+  
+  res$plots$rsq_hist <- ggplot(mc_df, aes(rsq)) + geom_histogram(fill=cs$blue) + theme_clean +
+    labs(
+      title = paste0(t, "RSq"),
+      y="Frequency",
+      x="R-Squared"
+    )
+  
+  
+  return(res)
+}

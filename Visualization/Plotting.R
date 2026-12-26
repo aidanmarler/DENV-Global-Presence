@@ -25,6 +25,10 @@ serotypeHeatmap <- function(df, title, label, denominator = 1, log = TRUE, cols 
   if (log) s <- cs$cont_log
   if (!log) s <- cs$cont
   
+  ratio <- (max(long$value) <= 1)
+  if (ratio) s <- cs$blueScale(c("percent"))
+  
+  
   p <- ggplot(long, aes(x = year, y = serotype, fill = value)) +
     geom_tile() +
     s +

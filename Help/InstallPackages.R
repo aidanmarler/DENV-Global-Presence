@@ -3,7 +3,8 @@
 installPackages <- function(){
   pkgs <<- c("dplyr", "tidyr", "purrr", "sf", "rnaturalearth",
             "countrycode", "maps", "terra", "geodata", 
-            "ggplot2", "patchwork", "RColorBrewer", "MGLM", 'rsample', 'scatterpie')
+            "ggplot2", "patchwork", "RColorBrewer", "MGLM", 
+            'rsample', 'scatterpie', 'ggpattern')
   
   missing_pkgs <- pkgs[!pkgs %in% rownames(installed.packages())]
   

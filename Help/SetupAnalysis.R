@@ -1,11 +1,18 @@
 source("../Help/InstallPackages.R")
+
 source("../Cleaning/RawToPresence.R")
 source("../Cleaning/GlobalPresence.R")
 source("../Cleaning/LoadRegions.R")
 source("../Cleaning/BinPresence.R")
 source("../Cleaning/SerotypedCases.R")
+
 source("../Dominance/Heuristics.R")
+source("../Dominance/Models.R")
 source("../Dominance/colorscale.R")
+
+source("../Visualization/Theme.R")
+source("../Visualization/Plotting.R")
+source("../Visualization/Mapping.R")
 
 
 setup <- function(){
@@ -80,9 +87,9 @@ setup <- function(){
   # Bin by Location and All Time
   config <- list(
     spaceCol = "location_key", 
-    preserveCols = c("admin","country","iso", "Region", "SuperRegion"), 
+    preserveCols = c("Admin","country","iso", "Region", "SuperRegion"), 
     binAllTime = TRUE)
-  #bins[['location_allTime']] <- calcDominanceHeuristics(binPresence(presence_df, config))
+  bins[['location_allTime']] <- binPresence(presence_df, config)
   # Bin by Country and All Time
   config <- list(spaceCol = "country", preserveCols = c("iso", "Region", "SuperRegion"), binAllTime = TRUE)
   bins[['country_allTime']] <- binPresence(presence_df, config)
@@ -96,7 +103,7 @@ setup <- function(){
   ## All Space =>
   # Bin by Country and All Time
   config <- list(binAllSpace = TRUE)
-  #bins[['allSpace']] <- calcDominanceHeuristics(binPresence(presence_df, config))
+  bins[['allSpace']] <- binPresence(presence_df, config)
   
   bins <<- bins
 }
