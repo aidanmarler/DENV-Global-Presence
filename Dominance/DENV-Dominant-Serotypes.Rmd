@@ -1221,48 +1221,40 @@ period_df <- dominance$condense(period_df, paste0("dropoff_", 1:4), "dominant_dr
 
 # Condense to 1 dominant column based on Fractional Logistic
 period_df_1 <- dominance$condense(results_AD1_df, sprintf("FL_%d_dom", 1:4), "dominant_FL")
-period_df_1 <- dominance$condense(period_df, sprintf("DM_%d_dom", 1:4), "dominant_DM")
+period_df_1 <- dominance$condense(period_df_1, sprintf("DM_%d_dom", 1:4), "dominant_DM")
 #period_df <- dominance$condense(period_df, paste0("dropoff_", 1:4), "dominant_dropoff")
-period_df_1 <- dominance$condense(period_df, paste0("dropoff_", 1:4), "dominant_dropoff")
-
+period_df_1 <- dominance$condense(period_df_1, paste0("dropoff_", 1:4), "dominant_dropoff")
 ```
 
-```{r echo=FALSE, fig.width=10, fig.height=6}
-#dominant_tile(d, country, dominant_FL) + labs(title = "FL")
-#dominant_tile(d, country, dominant_dropoff) + labs(title = "dropoff")
+```{r echo=FALSE, fig.width=6, fig.height=20}
 d <- period_df
 compare_tiles(d, "Global", country)
+# I ran this and didn't find the visualization particularly helpful, other than seeing the
+# pattern of FL over-correcting co-circulation
 ```
 
 ```{r echo=FALSE, fig.width=10, fig.height=6}
 d <- period_df %>% filter(country == "Brazil")
-
 compare_tiles(d, "Brazil", country)
-
-dominant_tile(d, country, dominant_FL)+ labs(title = "FL")
-dominant_tile(d, country, dominant_dropoff) + labs(title = "dropoff")
+d <- period_df_1 %>% filter(country == "Brazil")
+compare_tiles(d, "Brazil", AD1)
+```
+```{r echo=FALSE, fig.width=10, fig.height=14}
+d <- period_df_1 %>% filter(country == "Brazil")
+compare_tiles(d, "Brazil", AD1)
 ```
 
-```{r echo=FALSE, fig.width=10, fig.height=6}
+Wow, this one really beautifully shows how regions all over had a big hit of serotype
+3 in the 2000s, starting with Rio de Jeneiro. And then serotype 4 after.
+
+```{r echo=FALSE, fig.width=10, fig.height=8}
 d <- period_df %>% filter(Region == "South Asia")
-dominant_tile(d, country, dominant_FL) + labs(title = "FL")
-dominant_tile(d, country, dominant_dropoff) + labs(title = "dropoff")
+compare_tiles(d, "South Asia", country)
 ```
 
-```{r echo=FALSE, fig.width=10, fig.height=6}
+```{r echo=FALSE, fig.width=10, fig.height=12}
 d <- period_df %>% filter(Region == "Southeast Asia")
-dominant_tile(d, country, dominant_FL) + labs(title = "FL")
-dominant_tile(d, country, dominant_dropoff) + labs(title = "dropoff")
-
-### AD1 ###
-
-
-d <- period_df %>% filter(country == "Brazil")
-d
-dominant_tile(d, AD1, dominant_FL)+ labs(title = "FL")
-dominant_tile(d, AD1, dominant_DM)+ labs(title = "DM")
-dominant_tile(d, AD1, dominant_dropoff) + labs(title = "dropoff")
-
+compare_tiles(d, "Southeast Asia", country)
 ```
 
 # Going Forward
